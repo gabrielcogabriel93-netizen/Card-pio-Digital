@@ -10,9 +10,13 @@ export default function PwaRegister() {
     if (!('serviceWorker' in navigator)) return
 
     let refreshing = false
+    // Primeira visita: o SW assume a página (clients.claim) e dispara
+    // controllerchange sem ser atualização. Recarregar aí cortava os
+    // pedidos de rede em andamento; só recarrega quando já havia um SW.
+    const hadController = !!navigator.serviceWorker.controller
     // Evita reload em loop: só recarrega uma vez quando o novo SW assume.
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return
+      if (refreshing || !hadController) return
       refreshing = true
       window.location.reload()
     })
