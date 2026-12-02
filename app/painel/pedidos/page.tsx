@@ -12,6 +12,7 @@ import { PAYMENT_METHODS, paymentMethodLabel } from '@/lib/paymentMethods'
 import type { NotifiableStep } from '@/lib/orderStatusMessages'
 import { toWhatsAppNumber } from '@/lib/phone'
 import { OrderCourierPanel } from '@/components/painel/OrderCourierPanel'
+import { OrderPaymentPanel, paymentText } from '@/components/painel/OrderPaymentPanel'
 import { formatBRL } from '@/lib/money'
 import { buildReceiptText, rawbtPrintUrl, receiptPrintStyle, type PaperWidth } from '@/lib/receipt'
 import { toast, confirmDialog } from '@/components/Feedback'
@@ -532,7 +533,7 @@ export default function PedidosPage() {
                           </div>
                           <div className="flex items-center gap-1.5 mt-2 flex-wrap text-xs">
                             {order.source === 'mesa' && <span className="inline-flex items-center gap-1 text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded"><Table2 size={11} /> Mesa {tableLabel(order)}</span>}
-                            {order.source === 'balcao' && <span className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">Balcão</span>}
+                            {order.source === 'balcao' && <span className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">{order.order_type === 'delivery' ? `Telefone · ${order.delivery_address?.neighborhood || 'entrega'}` : 'Balcão'}</span>}
                             {order.source === 'online' && (
                               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${order.order_type === 'pickup' ? 'text-purple-700 bg-purple-50' : 'text-teal-700 bg-teal-50'}`}>
                                 {order.order_type === 'pickup' ? <Store size={11} /> : <Bike size={11} />}
@@ -575,7 +576,7 @@ export default function PedidosPage() {
                         )}
                         {order.status === 'preparing' && (
                           <div className="px-3 pb-3">
-                            {order.source === 'online' && !order.dispatched_at ? (
+                            {(order.source === 'online' || order.order_type === 'delivery') && !order.dispatched_at ? (
                               <button onClick={() => dispatch(order)} disabled={saving} className="btn-secondary w-full text-sm py-2">
                                 {order.order_type === 'pickup' ? 'Pronto para retirar' : 'Saiu para entrega'}
                               </button>
@@ -620,7 +621,7 @@ export default function PedidosPage() {
             </div>
 
             <div className="p-5 space-y-4">
-              {selectedOrder.source === 'online' && (
+              {(selectedOrder.source === 'online' || selectedOrder.order_type === 'delivery') && (
                 <div className="flex items-start gap-2 p-3 bg-gray-50 rounded-xl text-sm">
                   {selectedOrder.order_type === 'pickup' ? (
                     <><Store size={16} className="text-purple-600 flex-shrink-0 mt-0.5" /><span className="font-medium text-gray-800">Retirada no local</span></>
@@ -684,13 +685,14 @@ export default function PedidosPage() {
                   <div className="flex justify-between">
                     <span className="text-gray-600 flex items-center gap-1"><Wallet size={13} /> Pagamento</span>
                     <span>
-                      {paymentMethodLabel(selectedOrder.payment_method)}
+                      {paymentText(selectedOrder as never)}
                       {selectedOrder.payment_method === 'dinheiro' && selectedOrder.change_for ? ` · troco p/ ${formatBRL(Number(selectedOrder.change_for))} (${formatBRL(Number(selectedOrder.change_for) - Number(selectedOrder.total))})` : ''}
                       {selectedOrder.payment_method === 'mercadopago_pix' && (selectedOrder.payment_status === 'approved' ? ' · pago' : ' · aguardando')}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold text-lg pt-1"><span>Total</span><span className="tabular-nums">{formatBRL(Number(selectedOrder.total))}</span></div>
+                {selectedOrder.status !== 'pending' && <OrderPaymentPanel order={selectedOrder as never} onUpdated={applyUpdated} />}
               </div>
 
               {selectedOrder.status === 'cancelled' && selectedOrder.cancellation_reason && (
@@ -757,7 +759,7 @@ export default function PedidosPage() {
 
               {(selectedOrder.status === 'confirmed' || selectedOrder.status === 'preparing') && (
                 <div className="border-t border-gray-100 pt-4 space-y-2">
-                  {selectedOrder.source === 'online' && !selectedOrder.dispatched_at && (
+                  {(selectedOrder.source === 'online' || selectedOrder.order_type === 'delivery') && !selectedOrder.dispatched_at && (
                     <button onClick={() => dispatch(selectedOrder)} className="btn-primary w-full" disabled={saving}>
                       <Send size={16} /> {selectedOrder.order_type === 'pickup' ? 'Avisar: pronto para retirar' : 'Avisar: saiu para entrega'}
                     </button>

@@ -7,7 +7,7 @@ export const PAYMENT_METHODS = [
   { value: 'mercadopago_pix', label: 'Pix automático (Mercado Pago)' },
   { value: 'cartao_credito', label: 'Cartão de Crédito' },
   { value: 'cartao_debito', label: 'Cartão de Débito' },
-  { value: 'outro', label: 'Outro' },
+  { value: 'outro', label: 'Outro (vale-refeição etc.)' },
 ] as const
 
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]['value']

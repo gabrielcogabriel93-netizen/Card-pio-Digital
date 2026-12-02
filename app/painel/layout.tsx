@@ -40,6 +40,7 @@ import {
   LifeBuoy,
   Printer,
   Bike,
+  Wallet,
   Box,
   CalendarDays,
   BadgePercent,
@@ -64,6 +65,7 @@ const navigationGroups: { title: string | null; items: NavItem[] }[] = [
     title: 'Vendas',
     items: [
       { name: 'Balcão / PDV', href: '/painel/balcao', icon: Store, requiresCompleto: true },
+      { name: 'Caixa', href: '/painel/caixa', icon: Wallet },
       { name: 'Mesas', href: '/painel/mesas', icon: Table2, requiresCompleto: true },
       { name: 'Motoboys', href: '/painel/motoboys', icon: Bike },
     ],
