@@ -24,7 +24,7 @@ export async function GET() {
 
     const { data: establishments, error: estError } = await admin
       .from('establishments')
-      .select('id, name, slug, created_at, subscription_status, trial_ends_at, current_period_end, plan_tier')
+      .select('id, name, slug, created_at, subscription_status, trial_ends_at, current_period_end, plan_tier, timezone')
       .order('created_at', { ascending: false })
     if (estError) throw estError
 
@@ -35,6 +35,8 @@ export async function GET() {
         status: e.subscription_status,
         trialEndsAt: e.trial_ends_at,
         currentPeriodEnd: e.current_period_end,
+        createdAt: e.created_at,
+        timezone: e.timezone,
       })
       return {
         id: e.id,

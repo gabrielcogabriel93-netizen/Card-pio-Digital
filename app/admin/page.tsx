@@ -196,7 +196,7 @@ export default function AdminPage() {
       const response = await fetch(`/api/admin/establishments/${trialModalFor.id}/override`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'set_trial_ends_at', trialEndsAt: new Date(trialDraft).toISOString() }),
+        body: JSON.stringify({ action: 'set_trial_ends_at', trialEndsAt: trialDraft }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Erro ao ajustar prazo')

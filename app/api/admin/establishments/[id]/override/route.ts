@@ -1,3 +1,4 @@
+import { endOfDayInBrazil } from '@/lib/subscriptionDeadline'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getPlatformAdminUser } from '@/lib/platformAdmin'
@@ -44,7 +45,10 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       if (!body.trialEndsAt) {
         return NextResponse.json({ error: 'trialEndsAt é obrigatório' }, { status: 400 })
       }
-      const { error } = await admin.from('establishments').update({ trial_ends_at: body.trialEndsAt }).eq('id', params.id)
+      // Data escolhida (AAAA-MM-DD) vale até 23h59 desse dia em Brasília; antes virava
+      // meia-noite UTC, que é 21h do dia anterior (incidente de 29/11).
+      const trialEndsAt = /^d{4}-d{2}-d{2}$/.test(body.trialEndsAt) ? endOfDayInBrazil(body.trialEndsAt) : body.trialEndsAt
+      const { error } = await admin.from('establishments').update({ trial_ends_at: trialEndsAt }).eq('id', params.id)
       if (error) throw error
     } else if (body.action === 'set_plan_tier') {
       if (body.planTier !== 'essencial' && body.planTier !== 'completo') {

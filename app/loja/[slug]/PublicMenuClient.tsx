@@ -8,12 +8,13 @@ import { servedToday, weekdaysLabel } from '@/lib/weekdays'
 import { createClient } from '@/lib/supabase/client'
 import { log, logError, logCritical, logWarning } from '@/lib/logger'
 import { isNetworkError, newRequestId, placeOrderWithRetry } from '@/lib/orderSubmit'
+import { STORE_OFFLINE, whatsAppOrderText } from '@/lib/whatsappOrderText'
 import { getStoreAvailability, getWeeklyHours } from '@/lib/hours'
 import { formatPhoneNumber, toWhatsAppNumber } from '@/lib/phone'
 import { useEscapeKey } from '@/lib/useEscapeKey'
 import { generateColorShades, themeShadesToCssVars } from '@/lib/theme'
 import { lookupCep, formatCep } from '@/lib/cep'
-import { PAYMENT_METHODS, MERCADOPAGO_MIN_ORDER_TOTAL } from '@/lib/paymentMethods'
+import { PAYMENT_METHODS, MERCADOPAGO_MIN_ORDER_TOTAL, paymentMethodLabel } from '@/lib/paymentMethods'
 import { generatePixPayload } from '@/lib/pix'
 import { formatBRL } from '@/lib/money'
 import { computeCartTotals, type DiscountSource } from '@/lib/cartTotals'
@@ -868,7 +869,7 @@ export default function PublicMenuClient({
       else logError('loja', 'erro ao enviar pedido', err)
       // Erros de regra (loja fechada, estoque, cupom) já vêm escritos para o cliente.
       setSubmitError(message)
-      if (!offline && !/fechada|esgot|estoque|mínimo|cupom|pontos|telefone|troco|Muitos|disponível|Escolha|Informe|juntar/i.test(message)) {
+      if (!offline && !/fechada|esgot|estoque|mínimo|cupom|pontos|telefone|troco|Muitos|disponível|Escolha|Informe|juntar|recebendo pedidos/i.test(message)) {
         logCritical('loja:enviar-pedido', message, err, establishment.id)
       }
     } finally {
@@ -1528,7 +1529,29 @@ export default function PublicMenuClient({
               {attemptedSubmit && missingFields.length > 0 && (
                 <p className="mt-2 text-sm text-red-600 flex items-start gap-1.5"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Falta: {missingFields.map((f) => f.label).join(', ')}</p>
               )}
-              {submitError && (
+              {submitError && STORE_OFFLINE.test(submitError) ? (
+                // Loja sem o pedido online no momento: o cliente pede pelo WhatsApp, com o pedido já escrito.
+                <div className="mt-2 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900" role="alert">
+                  <p className="font-semibold">A loja está atendendo pelo WhatsApp agora.</p>
+                  <p className="mt-0.5">Seu pedido já vai escrito na mensagem: é só enviar.</p>
+                  <a
+                    href={`https://wa.me/${toWhatsAppNumber(establishment.whatsapp_number)}?text=${encodeURIComponent(whatsAppOrderText({
+                      items: cart.map((l) => ({ quantity: l.quantity, name: l.product.name, variations: (l.variations || []).map((v) => v.option_name), total: l.total_price })),
+                      total: totals.subtotal,
+                      customerName,
+                      orderType: isTableMode ? 'mesa' : orderType,
+                      address: !isTableMode && orderType === 'delivery' ? { ...address, neighborhood: usingNeighborhoodSelect ? selectedNeighborhood?.name || '' : address.neighborhood } : null,
+                      paymentLabel: paymentMethod ? paymentMethodLabel(paymentMethod) : null,
+                      notes,
+                    }))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-3 py-2.5 font-semibold text-white"
+                  >
+                    <Send size={16} /> Enviar pedido pelo WhatsApp
+                  </a>
+                </div>
+              ) : submitError && (
                 <p className="mt-2 text-sm text-red-600 flex items-start gap-1.5" role="alert"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> {submitError}</p>
               )}
               <button onClick={handleSubmit} disabled={saving} className="btn-primary w-full py-3.5 mt-3 justify-between">

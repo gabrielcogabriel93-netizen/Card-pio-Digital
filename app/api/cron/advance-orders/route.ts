@@ -5,6 +5,7 @@ import { log, logError } from '@/lib/logger'
 import { runOpenPushes } from '@/lib/openPush'
 import { flushOwnerAlerts, runDailyDigest } from '@/lib/ownerAlerts'
 import { safeCompareSecret } from '@/lib/safeCompare'
+import { runSubscriptionReminders } from '@/lib/subscriptionReminders'
 import type { Order } from '@/types'
 
 export const runtime = 'nodejs'
@@ -38,6 +39,13 @@ export async function POST(request: NextRequest) {
 
   // Avisos para o dono da plataforma (migration 057): resumo das 9h e
   // envio dos avisos pendentes.
+  // Lembretes de vencimento ao lojista (migration 063) entram antes do envio
+  // dos avisos ao dono, para o alerta "vence hoje" sair no mesmo minuto.
+  try {
+    await runSubscriptionReminders(admin)
+  } catch (err) {
+    logError('api:cron:advance-orders', 'erro nos lembretes de vencimento', err)
+  }
   try {
     await runDailyDigest(admin)
     await flushOwnerAlerts(admin)
