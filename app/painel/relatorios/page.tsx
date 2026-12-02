@@ -7,12 +7,14 @@ import type { Order, OrderItem } from '@/types'
 import { FeatureGate } from '@/components/FeatureGate'
 import { useSubscription } from '@/contexts/SubscriptionContext'
 import { periodRange, fetchAllRows, summarizeSales, rankProducts, formatQty, SALE_STATUSES, type Period, type Breakdown } from '@/lib/salesReport'
-import { TrendingUp, DollarSign, Clock, Award, Loader2, ShoppingBag, ShoppingCart, CalendarDays, Receipt } from 'lucide-react'
+import { TrendingUp, DollarSign, Clock, Award, Loader2, ShoppingBag, ShoppingCart, CalendarDays, Receipt, Bike } from 'lucide-react'
+import { summarizeDeliveries, type DeliveryGroup } from '@/lib/deliveryReport'
 
 const WEEKDAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 
 export default function RelatoriosPage() {
   const { hasCompletoAccess } = useSubscription()
+  const [courierNames, setCourierNames] = useState<Record<string, string>>({})
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [abandonedCartsCount, setAbandonedCartsCount] = useState(0)
@@ -59,6 +61,8 @@ export default function RelatoriosPage() {
           .range(from, to)
       )
       setOrders(data)
+      const { data: cs } = await supabase.from('couriers').select('id, name').eq('establishment_id', est.id)
+      setCourierNames(Object.fromEntries((cs || []).map((c) => [c.id, c.name])))
 
       // Carrinhos abandonados no período (migration 042) -- só a
       // contagem, pra não trazer telefone/nome de cliente pra esta tela.
@@ -80,6 +84,7 @@ export default function RelatoriosPage() {
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
 
   const summary = summarizeSales(orders)
+  const deliveries = summarizeDeliveries(orders as never, courierNames)
   const totalRevenue = summary.total
   const averageTicket = summary.averageTicket
 
@@ -228,6 +233,27 @@ export default function RelatoriosPage() {
         )}
       </div>
 
+      {/* Entregas: motoboys, bairros, tempo e custo do frete grátis (migration 064). */}
+      {deliveries.deliveries > 0 && (
+        <div className="card space-y-4">
+          <div className="flex items-center gap-2">
+            <Bike size={18} className="text-primary-500" />
+            <h2 className="text-lg font-semibold text-gray-900">Entregas</h2>
+          </div>
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+            <div><dt className="text-gray-500">Entregas concluídas</dt><dd className="text-xl font-bold tabular-nums">{deliveries.deliveries}</dd></div>
+            <div><dt className="text-gray-500">Taxas cobradas</dt><dd className="text-xl font-bold tabular-nums">{formatCurrency(deliveries.fees)}</dd></div>
+            <div><dt className="text-gray-500">Repasse aos motoboys</dt><dd className="text-xl font-bold tabular-nums">{formatCurrency(deliveries.payout)}</dd></div>
+            <div><dt className="text-gray-500">Custo do frete grátis</dt><dd className="text-xl font-bold tabular-nums">{formatCurrency(deliveries.freeShippingCost)}</dd></div>
+          </dl>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <DeliveryTable title="Por motoboy" rows={deliveries.byCourier} format={formatCurrency} payout />
+            <DeliveryTable title="Por bairro" rows={deliveries.byNeighborhood} format={formatCurrency} />
+          </div>
+          <p className="text-xs text-gray-500">Tempo médio: da saída à entrega, quando o motoboy usa o link dele ou a loja marca &ldquo;saiu para entrega&rdquo;. Nota: avaliação do cliente no acompanhamento.</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top products */}
         <div className="card">
@@ -359,6 +385,30 @@ function BreakdownList({ title, rows, total, format }: { title: string; rows: Br
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  )
+}
+
+function DeliveryTable({ title, rows, format, payout }: { title: string; rows: DeliveryGroup[]; format: (n: number) => string; payout?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <h3 className="text-sm font-semibold text-gray-700 mb-2">{title}</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm min-w-[360px]">
+          <thead><tr className="text-left text-xs text-gray-500"><th className="py-1.5 pr-2 font-medium"></th><th className="py-1.5 px-2 font-medium text-right">Entregas</th><th className="py-1.5 px-2 font-medium text-right">{payout ? 'Repasse' : 'Taxas'}</th><th className="py-1.5 px-2 font-medium text-right">Tempo</th><th className="py-1.5 pl-2 font-medium text-right">Nota</th></tr></thead>
+          <tbody className="divide-y divide-gray-100">
+            {rows.slice(0, 12).map((r) => (
+              <tr key={r.key}>
+                <td className="py-1.5 pr-2 truncate max-w-[10rem]">{r.label}</td>
+                <td className="py-1.5 px-2 text-right tabular-nums">{r.deliveries}</td>
+                <td className="py-1.5 px-2 text-right tabular-nums">{format(payout ? r.payout : r.fees)}</td>
+                <td className="py-1.5 px-2 text-right tabular-nums">{r.avgMinutes != null ? `${r.avgMinutes} min` : '-'}</td>
+                <td className="py-1.5 pl-2 text-right tabular-nums">{r.avgRating != null ? String(r.avgRating).replace('.', ',') : '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   )

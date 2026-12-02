@@ -508,6 +508,13 @@ export interface Order {
   completed_at?: string | null
   cancelled_at?: string | null
   eta_minutes?: number | null
+  // Motoboy (migration 064): quem leva, repasse dele, envio pelo WhatsApp e link.
+  courier_id?: string | null
+  courier_fee?: number | null
+  courier_sent_at?: string | null
+  courier_resend?: boolean
+  courier_token?: string | null
+  courier_paid_at?: string | null
   change_for?: number | null
   discount_source?: 'coupon' | 'loyalty' | 'birthday' | 'manual' | null
   priced_by_server?: boolean
@@ -642,3 +649,32 @@ export interface DashboardStats {
 
 // Filtros para o financeiro
 export type FinancePeriod = 'today' | 'week' | 'month' | 'custom'
+
+// Motoboy da loja (migration 064).
+export type CourierPayMode = 'taxa' | 'fixo' | 'diaria'
+export interface Courier {
+  id: string
+  establishment_id: string
+  name: string
+  whatsapp?: string | null
+  is_active: boolean
+  is_default: boolean
+  pay_mode: CourierPayMode
+  pay_per_delivery: number
+  daily_rate: number
+  created_at?: string
+}
+
+export interface CourierSettlement {
+  id: string
+  establishment_id: string
+  courier_id: string | null
+  courier_name: string
+  period_start: string
+  period_end: string
+  deliveries: number
+  days_worked: number
+  amount: number
+  paid_from_cash: boolean
+  paid_at: string
+}

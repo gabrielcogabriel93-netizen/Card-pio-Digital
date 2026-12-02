@@ -11,10 +11,11 @@ import { AutoPrintToggle } from '@/components/AutoPrintToggle'
 import { PAYMENT_METHODS, paymentMethodLabel } from '@/lib/paymentMethods'
 import type { NotifiableStep } from '@/lib/orderStatusMessages'
 import { toWhatsAppNumber } from '@/lib/phone'
+import { OrderCourierPanel } from '@/components/painel/OrderCourierPanel'
 import { formatBRL } from '@/lib/money'
 import { buildReceiptText, rawbtPrintUrl, receiptPrintStyle, type PaperWidth } from '@/lib/receipt'
 import { toast, confirmDialog } from '@/components/Feedback'
-import type { Order, OrderItem, OrderAutomationMode } from '@/types'
+import type { Courier, Order, OrderItem, OrderAutomationMode } from '@/types'
 import {
   Loader2, Clock, CheckCircle, ChefHat, XCircle, Search, Printer, Bike, Store, MapPin, Wallet, Bot, Table2,
   BellRing, Volume2, Send, PackageCheck, MessageCircle,
@@ -48,6 +49,9 @@ export default function PedidosPage() {
   const [trackingEnabled, setTrackingEnabled] = useState(true)
   const [establishmentId, setEstablishmentId] = useState('')
   const [establishmentName, setEstablishmentName] = useState('')
+  const [storeCity, setStoreCity] = useState<string | null>(null)
+  // Motoboys (migration 064). null = recurso ainda não ativado no banco.
+  const [couriers, setCouriers] = useState<Courier[] | null>(null)
   const [tableLabelByTabId, setTableLabelByTabId] = useState<Map<string, string>>(new Map())
   // Fila de impressão: dois pedidos chegando juntos imprimem os dois, um
   // depois do outro (antes o segundo substituía o primeiro).
@@ -130,7 +134,7 @@ export default function PedidosPage() {
 
       const { data: est, error: estError } = await supabase
         .from('establishments')
-        .select('id, name, order_tracking_enabled, auto_print_enabled, printer_label, order_automation_mode')
+        .select('id, name, address, order_tracking_enabled, auto_print_enabled, printer_label, order_automation_mode')
         .eq('owner_id', user.id)
         .single()
       if (estError) logError('painel:pedidos', 'erro ao buscar estabelecimento', estError)
@@ -139,6 +143,9 @@ export default function PedidosPage() {
       establishmentIdRef.current = est.id
       setEstablishmentId(est.id)
       setEstablishmentName(est.name)
+      setStoreCity(est.address ? String(est.address).split(',').pop()?.trim() || null : null)
+      supabase.from('couriers').select('*').eq('establishment_id', est.id).order('is_default', { ascending: false }).order('name')
+        .then(({ data: cs, error: cErr }) => setCouriers(cErr ? null : ((cs as Courier[]) || [])))
       setTrackingEnabled(est.order_tracking_enabled ?? true)
       setAutoPrintEnabled(est.auto_print_enabled ?? null)
       setPrinterLabel(est.printer_label || '')
@@ -413,6 +420,7 @@ export default function PedidosPage() {
   }
 
   const tableLabel = (order: Order) => tableLabelByTabId.get(order.table_tab_id || '') || '?'
+  const courierName = (order: Order) => couriers?.find((c) => c.id === order.courier_id)?.name || null
   const waCustomer = (order: Order, text = '') => `https://wa.me/${toWhatsAppNumber(order.customer_phone)}${text ? `?text=${encodeURIComponent(text)}` : ''}`
 
   return (
@@ -542,6 +550,13 @@ export default function PedidosPage() {
                             {order.dispatched_at && order.status !== 'completed' && (
                               <span className="text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">{order.order_type === 'pickup' ? 'Pronto' : 'Saiu'}</span>
                             )}
+                            {couriers && couriers.length > 0 && order.order_type === 'delivery' && !['pending', 'cancelled', 'completed'].includes(order.status) && (
+                              !order.courier_id
+                                ? <span className="text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-semibold">Sem motoboy</span>
+                                : <span className={`px-1.5 py-0.5 rounded ${order.courier_resend ? 'text-red-700 bg-red-50 font-semibold' : order.courier_sent_at ? 'text-gray-700 bg-gray-100' : 'text-amber-800 bg-amber-50'}`}>
+                                    🛵 {courierName(order)}{order.courier_resend ? ' · reenviar' : order.courier_sent_at ? ' ✓' : ' · enviar'}
+                                  </span>
+                            )}
                           </div>
                           <p className="text-sm font-bold text-gray-900 mt-2 tabular-nums">{formatBRL(Number(order.total))}</p>
                         </button>
@@ -593,7 +608,7 @@ export default function PedidosPage() {
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
                   <button onClick={() => enqueuePrint(selectedOrder)} className="btn-secondary text-sm py-2 px-3" title="Imprimir comanda"><Printer size={16} /></button>
-                  <a href={rawbtPrintUrl(buildReceiptText(selectedOrder, { storeName: establishmentName, width: paperWidth, tableLabel: tableLabel(selectedOrder) }))} className="btn-secondary text-sm py-2 px-3 sm:hidden" title="Imprimir na térmica (app RawBT)">Térmica</a>
+                  <a href={rawbtPrintUrl(buildReceiptText(selectedOrder, { storeName: establishmentName, width: paperWidth, tableLabel: tableLabel(selectedOrder), courierName: courierName(selectedOrder) }))} className="btn-secondary text-sm py-2 px-3 sm:hidden" title="Imprimir na térmica (app RawBT)">Térmica</a>
                 </div>
               </div>
               {selectedOrder.customer_phone && (
@@ -633,6 +648,9 @@ export default function PedidosPage() {
               )}
               {selectedOrder.source === 'mesa' && (
                 <div className="flex items-center gap-2 p-3 bg-orange-50 rounded-xl text-sm font-medium text-orange-800"><Table2 size={16} /> Mesa {tableLabel(selectedOrder)}</div>
+              )}
+              {selectedOrder.order_type === 'delivery' && selectedOrder.status !== 'cancelled' && couriers && (
+                <OrderCourierPanel order={selectedOrder} couriers={couriers} storeName={establishmentName} storeCity={storeCity} onUpdated={applyUpdated} />
               )}
 
               <div className="space-y-2">
@@ -794,7 +812,7 @@ export default function PedidosPage() {
       {printOrder && (
         <div className="print-area hidden print:block" style={receiptPrintStyle(paperWidth).box}>
           <pre style={receiptPrintStyle(paperWidth).text}>
-            {buildReceiptText(printOrder, { storeName: establishmentName, width: paperWidth, tableLabel: tableLabel(printOrder) })}
+            {buildReceiptText(printOrder, { storeName: establishmentName, width: paperWidth, tableLabel: tableLabel(printOrder), courierName: courierName(printOrder) })}
           </pre>
         </div>
       )}

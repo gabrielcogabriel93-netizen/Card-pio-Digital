@@ -43,6 +43,8 @@ export interface ReceiptOptions {
   storeName: string
   width: PaperWidth
   tableLabel?: string | null
+  // Motoboy da entrega (migration 064).
+  courierName?: string | null
   now?: Date
 }
 
@@ -63,6 +65,7 @@ export function buildReceiptText(order: Order, opts: ReceiptOptions): string {
       ? 'BALCAO'
       : order.order_type === 'pickup' ? 'RETIRADA' : 'ENTREGA'
   out.push(`>> ${kind}`)
+  if (opts.courierName && order.order_type === 'delivery') out.push(`Entregador: ${opts.courierName}`)
   out.push(...wrap(`Cliente: ${order.customer_name}`, cols))
   if (order.customer_phone) out.push(`Tel: ${order.customer_phone}`)
   if (order.order_type === 'delivery' && order.delivery_address) {

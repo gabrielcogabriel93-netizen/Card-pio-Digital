@@ -5,13 +5,18 @@ import { createClient } from '@/lib/supabase/client'
 import { log, logError } from '@/lib/logger'
 import { downloadCsv } from '@/lib/csv'
 import { useEscapeKey } from '@/lib/useEscapeKey'
-import type { FinancialEntry } from '@/types'
+import type { Courier, FinancialEntry } from '@/types'
+import Link from 'next/link'
+import { pendingByCourier } from '@/lib/courier'
 import { DollarSign, TrendingUp, TrendingDown, Calendar, Loader2, ArrowLeft, ArrowRight, Plus, X, Download } from 'lucide-react'
 import { toast, confirmDialog } from '@/components/Feedback'
 import { periodRange, fetchAllRows, type Period } from '@/lib/salesReport'
 
 export default function FinanceiroPage() {
   const [entries, setEntries] = useState<FinancialEntry[]>([])
+  // Taxas de entrega dentro dos pedidos do período e o que falta pagar aos motoboys (migration 064).
+  const [deliveryIncome, setDeliveryIncome] = useState(0)
+  const [courierPending, setCourierPending] = useState<{ amount: number; deliveries: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [period, setPeriod] = useState<Period>('today')
   const [customStart, setCustomStart] = useState('')
@@ -114,6 +119,27 @@ export default function FinanceiroPage() {
           .range(from, to)
       )
       setEntries(data)
+
+      // Quanto das entradas de pedidos é taxa de entrega (vai para o motoboy).
+      const orderIds = data.filter((e) => e.type === 'income' && e.order_id).map((e) => e.order_id as string)
+      let fees = 0
+      for (let i = 0; i < orderIds.length; i += 200) {
+        const { data: os } = await supabase.from('orders').select('shipping_fee').in('id', orderIds.slice(i, i + 200))
+        fees += (os || []).reduce((sum, o) => sum + Number(o.shipping_fee || 0), 0)
+      }
+      setDeliveryIncome(Math.round(fees * 100) / 100)
+
+      const [{ data: cs, error: cErr }, { data: due }] = await Promise.all([
+        supabase.from('couriers').select('id, pay_mode, daily_rate').eq('establishment_id', est.id),
+        supabase.from('orders').select('courier_id, courier_fee, courier_paid_at, completed_at, status').eq('establishment_id', est.id).eq('status', 'completed').not('courier_id', 'is', null).is('courier_paid_at', null).limit(5000),
+      ])
+      if (cErr || !cs?.length) setCourierPending(null)
+      else {
+        let amount = 0
+        let deliveries = 0
+        pendingByCourier((due || []) as never, cs as Pick<Courier, 'id' | 'pay_mode' | 'daily_rate'>[]).forEach((v) => { amount += v.amount; deliveries += v.deliveries })
+        setCourierPending({ amount: Math.round(amount * 100) / 100, deliveries })
+      }
       log('painel:financeiro', 'lançamentos carregados', { total: data.length })
     } catch (error) {
       logError('painel:financeiro', 'exceção ao carregar financeiro', error)
@@ -143,6 +169,9 @@ export default function FinanceiroPage() {
     .reduce((sum, e) => sum + Number(e.amount), 0)
   const orderFees = entries
     .filter(e => e.type === 'expense' && e.order_id)
+    .reduce((sum, e) => sum + Number(e.amount), 0)
+  const courierPayouts = entries
+    .filter(e => e.type === 'expense' && !e.order_id && /^Repasse motoboy/.test(e.description || ''))
     .reduce((sum, e) => sum + Number(e.amount), 0)
 
   const formatCurrency = (value: number) => {
@@ -266,6 +295,9 @@ export default function FinanceiroPage() {
           <p className="text-xs text-gray-500 mt-1">
             Pedidos {formatCurrency(orderIncome)} · Manuais {formatCurrency(totalIncome - orderIncome)}
           </p>
+          {deliveryIncome > 0 && (
+            <p className="text-xs text-gray-500">Dos pedidos: produtos {formatCurrency(orderIncome - deliveryIncome)} · taxas de entrega {formatCurrency(deliveryIncome)}</p>
+          )}
         </div>
 
         <div className="card">
@@ -277,7 +309,7 @@ export default function FinanceiroPage() {
           <p className="text-2xl font-bold text-red-600">{formatCurrency(totalExpense)}</p>
           <p className="text-sm text-gray-600">Saídas</p>
           <p className="text-xs text-gray-500 mt-1">
-            Tarifas do Pix automático {formatCurrency(orderFees)} · Manuais {formatCurrency(totalExpense - orderFees)}
+            Tarifas do Pix automático {formatCurrency(orderFees)} · Repasses a motoboys {formatCurrency(courierPayouts)} · Manuais {formatCurrency(totalExpense - orderFees - courierPayouts)}
           </p>
         </div>
 
@@ -294,6 +326,16 @@ export default function FinanceiroPage() {
           <p className="text-xs text-gray-500 mt-1">Pedido entra ao ser aceito; mesa, ao fechar a conta. Cancelou, sai.</p>
         </div>
       </div>
+
+      {courierPending && courierPending.deliveries > 0 && (
+        <div className="card flex flex-col sm:flex-row sm:items-center gap-2 border-amber-200 bg-amber-50">
+          <div className="flex-1">
+            <p className="font-semibold text-amber-900">A pagar aos motoboys: {formatCurrency(courierPending.amount)}</p>
+            <p className="text-sm text-amber-800">{courierPending.deliveries} entrega(s) concluída(s) ainda sem acerto. O valor sai do Financeiro quando você paga o acerto.</p>
+          </div>
+          <Link href="/painel/motoboys" className="btn-primary text-sm py-2">Fazer acerto</Link>
+        </div>
+      )}
 
       {/* Entries List */}
       <div className="card">
