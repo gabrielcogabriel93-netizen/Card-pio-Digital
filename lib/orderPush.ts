@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { STATUS_NOTIFICATION_MESSAGES, type NotifiableStep } from '@/lib/orderStatusMessages'
+import { formatBRL } from '@/lib/money'
 import { sendToTargets, targetsForPhone, type PushTarget } from '@/lib/customerPush'
 
 export interface OrderPushResult {
@@ -24,20 +25,27 @@ function currentStep(order: { status: string; dispatched_at: string | null }): N
  * O texto vem sempre do estado atual do pedido no banco (nunca do
  * chamador) e leva o nome e o logo da loja: o cliente vê a marca dela.
  */
-export async function sendOrderPush(orderId: string): Promise<OrderPushResult> {
+export async function sendOrderPush(orderId: string, kind: 'status' | 'edited' = 'status'): Promise<OrderPushResult> {
   const admin = createAdminClient()
 
   const { data: order, error: orderError } = await admin
     .from('orders')
-    .select('id, status, order_type, eta_minutes, dispatched_at, source, customer_phone, establishment_id, establishments(name, logo_url)')
+    .select('id, status, order_type, eta_minutes, dispatched_at, source, customer_phone, establishment_id, total, edited_at, establishments(name, logo_url)')
     .eq('id', orderId)
     .maybeSingle()
 
   if (orderError) throw orderError
   if (!order) return { sent: 0, removed: 0, total: 0, message: 'Pedido não encontrado' }
 
-  const step = currentStep(order as any)
-  const message = step ? STATUS_NOTIFICATION_MESSAGES[step]?.(order as any) : null
+  let message: string | null = null
+  if (kind === 'edited') {
+    // Só logo depois de uma edição de verdade (o link do pedido não vira disparador).
+    const editedAt = (order as any).edited_at ? new Date((order as any).edited_at).getTime() : 0
+    if (Date.now() - editedAt < 5 * 60_000 && order.status !== 'cancelled') message = `Seu pedido foi atualizado pela loja. Novo total: ${formatBRL(Number((order as any).total))}`
+  } else {
+    const step = currentStep(order as any)
+    message = step ? STATUS_NOTIFICATION_MESSAGES[step]?.(order as any) ?? null : null
+  }
   if (!message) return { sent: 0, removed: 0, total: 0, message: 'Sem notificação pra esse status' }
 
   const { data: orderSubs, error: subsError } = await admin

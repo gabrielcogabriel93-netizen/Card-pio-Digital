@@ -13,13 +13,14 @@ import type { NotifiableStep } from '@/lib/orderStatusMessages'
 import { toWhatsAppNumber } from '@/lib/phone'
 import { OrderCourierPanel } from '@/components/painel/OrderCourierPanel'
 import { OrderPaymentPanel, paymentText } from '@/components/painel/OrderPaymentPanel'
+import { OrderEditPanel } from '@/components/painel/OrderEditPanel'
 import { formatBRL } from '@/lib/money'
 import { buildReceiptText, rawbtPrintUrl, receiptPrintStyle, type PaperWidth } from '@/lib/receipt'
 import { toast, confirmDialog } from '@/components/Feedback'
 import type { Courier, Order, OrderItem, OrderAutomationMode } from '@/types'
 import {
   Loader2, Clock, CheckCircle, ChefHat, XCircle, Search, Printer, Bike, Store, MapPin, Wallet, Bot, Table2,
-  BellRing, Volume2, Send, PackageCheck, MessageCircle,
+  BellRing, Volume2, Send, PackageCheck, MessageCircle, Pencil,
 } from 'lucide-react'
 
 // Sem paginação ainda: os 200 mais recentes cobrem o dia de qualquer loja.
@@ -46,6 +47,7 @@ export default function PedidosPage() {
   const [paymentMethod, setPaymentMethod] = useState('')
   const [etaMinutes, setEtaMinutes] = useState<number>(35)
   const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [search, setSearch] = useState('')
   const [trackingEnabled, setTrackingEnabled] = useState(true)
   const [establishmentId, setEstablishmentId] = useState('')
@@ -125,7 +127,7 @@ export default function PedidosPage() {
   ]
   const columns = trackingEnabled ? allColumns : allColumns.filter((c) => ['pending', 'completed', 'cancelled'].includes(c.status))
 
-  useEscapeKey(() => setSelectedOrder(null), !!selectedOrder && !cancelPrompt)
+  useEscapeKey(() => setSelectedOrder(null), !!selectedOrder && !cancelPrompt && !editing)
   useEscapeKey(() => setCancelPrompt(null), !!cancelPrompt)
 
   const loadOrders = useCallback(async () => {
@@ -282,6 +284,7 @@ export default function PedidosPage() {
 
   const openOrder = (order: Order) => {
     setSelectedOrder(order)
+    setEditing(false)
     setShippingFee(order.shipping_fee > 0 ? String(order.shipping_fee) : '')
     setPaymentMethod(order.payment_method || '')
     setEtaMinutes(order.eta_minutes || 35)
@@ -302,6 +305,11 @@ export default function PedidosPage() {
       body: JSON.stringify({ order_id: order.id }),
     }).catch((err) => logError('painel:pedidos', 'erro ao enviar push do pedido', err))
   }
+
+  // Editar pedido (migration 066): até sair para entrega; Pix automático só depois de pago.
+  const canEdit = (o: Order) =>
+    ['pending', 'confirmed', 'preparing'].includes(o.status) && !o.dispatched_at &&
+    !(o.payment_method === 'mercadopago_pix' && o.payment_status !== 'approved')
 
   const applyUpdated = (updated: Order) => {
     setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
@@ -533,6 +541,7 @@ export default function PedidosPage() {
                           </div>
                           <div className="flex items-center gap-1.5 mt-2 flex-wrap text-xs">
                             {order.source === 'mesa' && <span className="inline-flex items-center gap-1 text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded"><Table2 size={11} /> Mesa {tableLabel(order)}</span>}
+                            {order.edited_at && <span className="text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-semibold">Alterado</span>}
                             {order.source === 'balcao' && <span className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">{order.order_type === 'delivery' ? `Telefone · ${order.delivery_address?.neighborhood || 'entrega'}` : 'Balcão'}</span>}
                             {order.source === 'online' && (
                               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${order.order_type === 'pickup' ? 'text-purple-700 bg-purple-50' : 'text-teal-700 bg-teal-50'}`}>
@@ -669,6 +678,16 @@ export default function PedidosPage() {
                 ))}
               </div>
 
+              {selectedOrder.edited_at && (
+                <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-amber-50 rounded-xl text-sm text-amber-900">
+                  <span>Alterado pela loja às {new Date(selectedOrder.edited_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+                  <button type="button" onClick={() => enqueuePrint(selectedOrder)} className="inline-flex items-center gap-1 font-semibold underline"><Printer size={14} /> Imprimir comanda alterada</button>
+                </div>
+              )}
+              {canEdit(selectedOrder) && (
+                <button type="button" onClick={() => setEditing(true)} className="btn-secondary w-full text-sm"><Pencil size={15} /> Editar pedido (itens, endereço, taxa)</button>
+              )}
+
               {selectedOrder.notes && (
                 <div className="p-3 bg-amber-50 rounded-xl text-sm text-amber-900"><strong>Observações:</strong> {selectedOrder.notes}</div>
               )}
@@ -787,6 +806,18 @@ export default function PedidosPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {editing && selectedOrder && (
+        <OrderEditPanel
+          order={selectedOrder}
+          onClose={() => setEditing(false)}
+          onSaved={(updated) => {
+            applyUpdated({ ...selectedOrder, ...updated })
+            setEditing(false)
+            if (autoPrintEnabled) enqueuePrint({ ...selectedOrder, ...updated })
+          }}
+        />
       )}
 
       {cancelPrompt && (

@@ -57,12 +57,13 @@ export function buildReceiptText(order: Order, opts: ReceiptOptions): string {
   out.push(center(opts.storeName.slice(0, cols)))
   out.push(center(`PEDIDO #${order.id.slice(0, 8).toUpperCase()}`))
   out.push(center(new Date(order.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })))
+  if (order.edited_at) out.push(center(`*** ALTERADO ${new Date(order.edited_at).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })} ***`))
   out.push(dash)
 
   const kind = order.source === 'mesa'
     ? `MESA ${opts.tableLabel || '?'}`
     : order.source === 'balcao'
-      ? 'BALCAO'
+      ? (order.order_type === 'delivery' ? 'ENTREGA (TELEFONE)' : 'BALCAO')
       : order.order_type === 'pickup' ? 'RETIRADA' : 'ENTREGA'
   out.push(`>> ${kind}`)
   if (opts.courierName && order.order_type === 'delivery') out.push(`Entregador: ${opts.courierName}`)

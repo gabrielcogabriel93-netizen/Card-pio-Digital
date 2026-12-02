@@ -26,6 +26,13 @@ const order: Order = {
 }
 
 describe('buildReceiptText', () => {
+  it('marks an order edited by the store and phone deliveries', () => {
+    const text = buildReceiptText({ ...order, source: 'balcao', edited_at: '2026-10-16T22:15:00Z' }, { storeName: 'Bella Massa', width: 58 })
+    expect(text).toContain('*** ALTERADO 19:15 ***')
+    expect(text).toContain('>> ENTREGA (TELEFONE)')
+  })
+
+
   it('fits a 58mm printer (32 columns) and has no accents', () => {
     const text = buildReceiptText(order, { storeName: 'Bella Massa', width: 58 })
     for (const l of text.split('\n')) expect(l.length).toBeLessThanOrEqual(32)

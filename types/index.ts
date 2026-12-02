@@ -345,6 +345,8 @@ export interface OrderItem {
   }[]
   // Observação do cliente para o item ("sem cebola").
   note?: string | null
+  // Item posto pela loja ao editar o pedido (migration 066).
+  added_by_store?: boolean
   // Seleção original por ids (migration 045) -- é o que permite
   // "pedir de novo" e o servidor recalcular o preço.
   config?: OrderItemConfig
@@ -516,6 +518,10 @@ export interface Order {
   courier_token?: string | null
   courier_paid_at?: string | null
   change_for?: number | null
+  // Pagamento dividido (065) e edição pela loja (066).
+  payment_splits?: { method: string; amount: number }[] | null
+  edited_at?: string | null
+  edit_count?: number
   discount_source?: 'coupon' | 'loyalty' | 'birthday' | 'manual' | null
   priced_by_server?: boolean
   customer_rating?: number | null

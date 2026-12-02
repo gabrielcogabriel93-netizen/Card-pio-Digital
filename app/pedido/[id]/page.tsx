@@ -68,6 +68,9 @@ export default function OrderTrackingPage({ params }: { params: { id: string } }
   const [reviewSent, setReviewSent] = useState(false)
   const [reviewSaving, setReviewSaving] = useState(false)
   const hasLoadedRef = useRef(false)
+  // Alterações feitas pela loja (migration 066).
+  const [edits, setEdits] = useState<{ created_at: string; summary: string; old_total: number; new_total: number }[]>([])
+  const editsKeyRef = useRef('')
 
   const themeStyle = useMemo(
     () => themeShadesToCssVars(generateColorShades(order?.establishment_theme_color)) as React.CSSProperties,
@@ -86,6 +89,13 @@ export default function OrderTrackingPage({ params }: { params: { id: string } }
       }
       setOrder(result)
       hasLoadedRef.current = true
+      // Busca o histórico só quando o pedido muda (total ou itens).
+      const key = `${result.total}|${JSON.stringify(result.items).length}|${result.delivery_address ? JSON.stringify(result.delivery_address).length : 0}|${result.notes || ''}`
+      if (key !== editsKeyRef.current) {
+        editsKeyRef.current = key
+        const { data: ed } = await supabase.rpc('get_order_edits', { p_order_id: params.id })
+        if (Array.isArray(ed)) setEdits(ed)
+      }
     } catch (error) {
       logError('pedido', 'erro ao consultar pedido', error)
       // Falha de rede numa atualização não derruba a tela já carregada.
@@ -315,6 +325,17 @@ export default function OrderTrackingPage({ params }: { params: { id: string } }
               {order.delivery_address.street}, {order.delivery_address.number}
               {order.delivery_address.complement ? ` - ${order.delivery_address.complement}` : ''} · {order.delivery_address.neighborhood}
             </p>
+          )}
+          {edits.length > 0 && order.status !== 'cancelled' && (
+            <div className="mb-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900" role="status">
+              <p className="font-semibold">Pedido atualizado pela loja</p>
+              {edits.slice(0, 3).map((ed, i) => (
+                <p key={i} className="mt-1">
+                  <span className="tabular-nums">{new Date(ed.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span> · {ed.summary}
+                  {Number(ed.old_total) !== Number(ed.new_total) && <> · total {formatBRL(Number(ed.old_total))} → <strong>{formatBRL(Number(ed.new_total))}</strong></>}
+                </p>
+              ))}
+            </div>
           )}
           <h2 className="text-sm font-semibold text-gray-900 mb-2">Itens</h2>
           <div className="space-y-2">

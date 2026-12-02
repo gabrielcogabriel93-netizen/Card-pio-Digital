@@ -13,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // do estado atual do pedido no banco. Limite por pedido para ninguém usar
 // o link do pedido para disparar o mesmo aviso sem parar.
 export async function POST(request: NextRequest) {
-  let body: { order_id?: string }
+  let body: { order_id?: string; kind?: string }
   try {
     body = await request.json()
   } catch {
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     })
     if (allowed === false) return NextResponse.json({ sent: 0, message: 'Limite de avisos deste pedido atingido' }, { status: 429 })
 
-    const result = await sendOrderPush(body.order_id)
+    const result = await sendOrderPush(body.order_id, body.kind === 'edited' ? 'edited' : 'status')
     return NextResponse.json(result)
   } catch (err) {
     logError('api:push:send-order', 'erro ao processar envio de push do pedido', err)
