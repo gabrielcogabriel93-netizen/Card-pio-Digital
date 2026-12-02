@@ -84,7 +84,7 @@ export async function GET() {
     }))
 
     const comissaoMesAtual = historico
-      .filter((c) => c.status === 'confirmada' && new Date(c.criadoEm) >= startOfMonth)
+      .filter((c) => ['confirmada', 'a_pagar', 'paga'].includes(c.status) && new Date(c.criadoEm) >= startOfMonth)
       .reduce((sum, c) => sum + c.valor, 0)
 
     return NextResponse.json({

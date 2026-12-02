@@ -15,7 +15,9 @@ import { Lazy3D, LazyVideo } from '@/components/landing/Lazy3D'
 import { BRAND } from '@/lib/brand'
 import { TrackVisit } from '@/components/TrackVisit'
 import { hasTrial, daysText, startLabel, offerBadge, offerFinePrint, discountText, type SignupOffer } from '@/lib/offer'
-import { COMPLETO_MONTHLY_PRICE, ESSENCIAL_FEATURES, COMPLETO_FEATURES } from '@/lib/plans'
+import { COMPLETO_MONTHLY_PRICE, ESSENCIAL_FEATURES, COMPLETO_FEATURES, ANNUAL_MONTHS_PAID } from '@/lib/plans'
+
+const brl = (n: number) => `R$ ${n.toFixed(2).replace('.', ',')}`
 
 const TESTIMONIALS = [
   {
@@ -106,6 +108,10 @@ const FAQ_ITEMS = [
     answer: 'Sim. Com uma impressora térmica (recomendamos 80 mm, USB, com guilhotina) ligada ao computador do balcão, cada pedido aceito sai impresso sozinho. No painel há um guia com a configuração, recibo de teste e solução de problemas. No Android, dá para imprimir pedido a pedido numa térmica Bluetooth.',
   },
   {
+    question: 'Posso pagar com Pix? Tem plano anual?',
+    answer: `Sim. No painel, em Planos, você paga a mensalidade com Pix (QR Code ou copia e cola, confirmação na hora) ou assina no cartão, que renova sozinho. No Pix também tem o plano anual: 12 meses pelo preço de ${ANNUAL_MONTHS_PAID}. Avisamos antes de vencer e, se passar do dia, você ainda tem 3 dias de carência.`,
+  },
+  {
     question: 'Posso cancelar quando quiser?',
     answer: 'Sim. Sem contrato de fidelidade — o cancelamento é feito direto pelo painel, quando você quiser.',
   },
@@ -153,7 +159,7 @@ function offerFaq(offer: SignupOffer) {
     return { question: 'Preciso de cartão de crédito para testar?', answer: `Não. Você cria a conta e já usa os ${daysText(offer.trialDays)} grátis com tudo liberado, sem precisar cadastrar cartão.` }
   }
   const d = discountText(offer)
-  return { question: 'Como funciona a assinatura?', answer: `Você cria a conta, escolhe o plano e paga a mensalidade no cartão${d ? ` (com ${d})` : ''}. Sem fidelidade e sem comissão sobre as suas vendas: cancele quando quiser.` }
+  return { question: 'Como funciona a assinatura?', answer: `Você cria a conta, escolhe o plano e paga a mensalidade com Pix ou no cartão${d ? ` (com ${d})` : ''}. No Pix tem plano anual com 2 meses grátis. Sem fidelidade e sem comissão sobre as suas vendas: cancele quando quiser.` }
 }
 
 export function LandingPage({ offer }: { offer: SignupOffer }) {
@@ -808,6 +814,7 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
               <p className="mb-6">
                 <span className="text-4xl font-bold text-gray-900">R$ 49,90</span>
                 <span className="text-gray-500">/mês</span>
+                <span className="block text-sm text-green-700 font-medium mt-1">ou {brl(49.9 * ANNUAL_MONTHS_PAID)} por ano no Pix (2 meses grátis)</span>
               </p>
               <div className="space-y-2.5 mb-8 text-left">
                 {ESSENCIAL_FEATURES.map((feature) => (
@@ -834,6 +841,7 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
               <p className="mb-6">
                 <span className="text-4xl font-bold text-gray-900">{`R$ ${COMPLETO_MONTHLY_PRICE.toFixed(2).replace('.', ',')}`}</span>
                 <span className="text-gray-500">/mês</span>
+                <span className="block text-sm text-green-700 font-medium mt-1">ou {brl(COMPLETO_MONTHLY_PRICE * ANNUAL_MONTHS_PAID)} por ano no Pix (2 meses grátis)</span>
               </p>
               <div className="space-y-2.5 mb-8 text-left">
                 {COMPLETO_FEATURES.map((feature) => (

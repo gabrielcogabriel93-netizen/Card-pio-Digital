@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { logError } from '@/lib/logger'
 import { discountText } from '@/lib/offer'
-import { COMPLETO_MONTHLY_PRICE, ESSENCIAL_FEATURES, COMPLETO_FEATURES, type PlanTier } from '@/lib/plans'
-import { Heart, CheckCircle2, Copy, X, Gift, Sparkles, MessageCircle, Loader2, Clock, CreditCard, Layers } from 'lucide-react'
+import { COMPLETO_MONTHLY_PRICE, ESSENCIAL_FEATURES, COMPLETO_FEATURES, ANNUAL_MONTHS_PAID, type PlanTier } from '@/lib/plans'
+import { SubscriptionPixModal } from '@/components/painel/SubscriptionPixModal'
+import { Heart, CheckCircle2, Copy, X, Gift, Sparkles, MessageCircle, Loader2, Clock, CreditCard, Layers, QrCode, Receipt } from 'lucide-react'
 
 // Contato pra quem quiser saber mais sobre os planos pagos que ainda
 // estão em preparação — nenhum checkout de verdade acontece aqui, só
@@ -27,7 +28,13 @@ interface SubscriptionInfo {
   billingEnabled: boolean
   planTier: PlanTier
   hasCompletoAccess: boolean
+  // Migration 063: renovação automática no cartão e carência.
+  autoRenew: boolean
+  inGrace: boolean
+  blocksAt: string | null
 }
+
+interface PaymentRow { id: string; amount: number; months: number; plan_tier: string | null; paid_at: string | null; period_end: string | null }
 
 export default function PlanosPage() {
   const [showDonateModal, setShowDonateModal] = useState(false)
@@ -39,6 +46,10 @@ export default function PlanosPage() {
   const [openingPortal, setOpeningPortal] = useState(false)
   const [returnMessage, setReturnMessage] = useState<string | null>(null)
   // Campanha pela qual a loja entrou (migration 059): desconto no 1º pagamento.
+  const [months, setMonths] = useState<1 | 12>(1)
+  const [pixFor, setPixFor] = useState<PlanTier | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [history, setHistory] = useState<PaymentRow[]>([])
   const [campaign, setCampaign] = useState<{ name: string; discount_percent: number; discount_months: number } | null>(null)
 
   useEffect(() => {
@@ -82,6 +93,9 @@ export default function PlanosPage() {
             billingEnabled: !!row.billing_enabled,
             planTier: row.plan_tier === 'completo' ? 'completo' : 'essencial',
             hasCompletoAccess: !!row.completo_access,
+            autoRenew: !!row.auto_renew,
+            inGrace: !!row.in_grace,
+            blocksAt: row.blocks_at || null,
           })
         }
       } catch (err) {
@@ -91,7 +105,10 @@ export default function PlanosPage() {
       }
     }
     loadSubscription()
-  }, [])
+    // Pagamentos por Pix (migration 067); sem a migration, a lista só fica vazia.
+    createClient().from('subscription_payments').select('id, amount, months, plan_tier, paid_at, period_end').eq('status', 'approved').order('paid_at', { ascending: false }).limit(12)
+      .then(({ data }) => setHistory((data as PaymentRow[]) || []), () => {})
+  }, [reloadKey])
 
   const handleAssinar = async (tier: PlanTier) => {
     setStartingCheckout(true)
@@ -163,8 +180,11 @@ export default function PlanosPage() {
           ) : subscription.status === 'active' ? (
             <p className="text-gray-600 text-sm">
               Plano {subscription.planTier === 'completo' ? 'Completo' : 'Essencial'}
-              {formatDate(subscription.currentPeriodEnd) && (
-                <> — renova em {formatDate(subscription.currentPeriodEnd)}.</>
+              {formatDate(subscription.currentPeriodEnd) && (subscription.autoRenew
+                ? <> — renova sozinho no cartão em {formatDate(subscription.currentPeriodEnd)}.</>
+                : subscription.inGrace
+                  ? <> — venceu em {formatDate(subscription.currentPeriodEnd)}. Pague com Pix até {formatDate(subscription.blocksAt)} para não parar de receber pedidos.</>
+                  : <> — em dia até {formatDate(subscription.currentPeriodEnd)}. Para continuar, pague com Pix até essa data (a gente avisa antes).</>
               )}
             </p>
           ) : (
@@ -190,7 +210,7 @@ export default function PlanosPage() {
         <div className="bg-primary-50 text-primary-800 p-3 rounded-lg text-sm">{returnMessage}</div>
       )}
 
-      {subscription?.status === 'active' && (
+      {subscription?.autoRenew && (
         <div className="card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="font-semibold text-gray-900">Cartão, faturas e cancelamento</p>
@@ -204,6 +224,20 @@ export default function PlanosPage() {
 
       {checkoutError && (
         <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">{checkoutError}</div>
+      )}
+
+      {/* Mensal ou anual */}
+      {subscription?.billingEnabled && subscription.status !== 'exempt' && !subscription.autoRenew && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-xl border border-gray-200 p-1 bg-white" role="radiogroup" aria-label="Período">
+            {([1, 12] as const).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={months === m} onClick={() => setMonths(m)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold ${months === m ? 'bg-primary-500 text-white' : 'text-gray-700'}`}>
+                {m === 1 ? 'Mensal' : 'Anual'}
+              </button>
+            ))}
+          </div>
+          <span className="text-sm text-green-700 font-semibold">Anual no Pix: 12 meses pelo preço de {ANNUAL_MONTHS_PAID}</span>
+        </div>
       )}
 
       {/* Dois planos */}
@@ -229,9 +263,16 @@ export default function PlanosPage() {
                 </h3>
                 {isCurrent && <span className="badge bg-primary-100 text-primary-700">Plano atual</span>}
               </div>
-              <p className="text-2xl font-bold text-gray-900 mb-3">
-                {formatCurrency(plan.price)}<span className="text-sm font-normal text-gray-500">/mês</span>
-              </p>
+              {months === 12 && !subscription?.autoRenew ? (
+                <div className="mb-3">
+                  <p className="text-2xl font-bold text-gray-900">{formatCurrency(plan.price * ANNUAL_MONTHS_PAID)}<span className="text-sm font-normal text-gray-500">/ano</span></p>
+                  <p className="text-xs text-green-700">equivale a {formatCurrency((plan.price * ANNUAL_MONTHS_PAID) / 12)}/mês · <span className="line-through text-gray-400">{formatCurrency(plan.price * 12)}</span></p>
+                </div>
+              ) : (
+                <p className="text-2xl font-bold text-gray-900 mb-3">
+                  {formatCurrency(plan.price)}<span className="text-sm font-normal text-gray-500">/mês</span>
+                </p>
+              )}
               <div className="space-y-1.5 mb-4">
                 {plan.features.map((feature) => (
                   <div key={feature} className="flex items-center gap-2 text-sm text-gray-700">
@@ -240,21 +281,20 @@ export default function PlanosPage() {
                   </div>
                 ))}
               </div>
-              {subscription?.billingEnabled && subscription.status !== 'exempt' && !isCurrent && (
-                <button
-                  onClick={() => handleAssinar(plan.tier)}
-                  className="btn-primary w-full"
-                  disabled={startingCheckout}
-                >
-                  {startingCheckout ? (
-                    <Loader2 size={18} className="animate-spin" />
-                  ) : (
-                    <>
-                      <CreditCard size={18} />
-                      {subscription?.status === 'active' ? (plan.tier === 'completo' ? 'Mudar para o Completo' : 'Mudar para o Essencial') : `Assinar o ${plan.name}`}
-                    </>
+              {subscription?.billingEnabled && subscription.status !== 'exempt' && (
+                <div className="space-y-2">
+                  {!subscription.autoRenew && (
+                    <button onClick={() => setPixFor(plan.tier)} className="btn-primary w-full">
+                      <QrCode size={18} />
+                      {isCurrent ? (months === 12 ? 'Renovar por 12 meses com Pix' : 'Renovar 1 mês com Pix') : `Pagar o ${plan.name} com Pix`}
+                    </button>
                   )}
-                </button>
+                  {months === 1 && !isCurrent && (
+                    <button onClick={() => handleAssinar(plan.tier)} className={subscription.autoRenew ? 'btn-primary w-full' : 'btn-secondary w-full text-sm'} disabled={startingCheckout}>
+                      {startingCheckout ? <Loader2 size={16} className="animate-spin" /> : <><CreditCard size={16} /> {subscription.autoRenew ? `Mudar para o ${plan.name}` : 'Ou assinar no cartão (renova sozinho)'}</>}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )
@@ -263,10 +303,29 @@ export default function PlanosPage() {
 
       <p className="text-gray-500 text-xs flex items-center gap-1.5">
         <Clock size={14} className="text-gray-400 flex-shrink-0" />
-        Cobrança via cartão (checkout seguro da Stripe), sem contrato de fidelidade — cancelável quando
-        quiser. Separada da comissão de {formatCurrency(1)} por pedido pago automaticamente pelo Mercado Pago
+        Pague com Pix (mensal ou anual, sem renovação automática: avisamos antes de vencer) ou no cartão
+        (renova sozinho, checkout seguro da Stripe). Sem fidelidade. Passou do vencimento, você ainda tem 3 dias
+        de carência antes do cardápio parar de receber pedidos. Separada da comissão de {formatCurrency(1)} por pedido pago automaticamente pelo Mercado Pago
         no seu cardápio, que continua valendo do mesmo jeito.
       </p>
+
+      {history.length > 0 && (
+        <div className="card">
+          <h2 className="font-semibold text-gray-900 flex items-center gap-2 mb-3"><Receipt size={18} className="text-primary-500" /> Pagamentos por Pix</h2>
+          <ul className="divide-y divide-gray-100 text-sm">
+            {history.map((p) => (
+              <li key={p.id} className="py-2 flex justify-between gap-3">
+                <span className="text-gray-700">{formatDate(p.paid_at)} · {p.plan_tier === 'completo' ? 'Completo' : 'Essencial'} · {p.months === 12 ? '12 meses' : '1 mês'}{p.period_end ? ` · até ${formatDate(p.period_end)}` : ''}</span>
+                <span className="font-medium tabular-nums">{formatCurrency(Number(p.amount))}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {pixFor && (
+        <SubscriptionPixModal tier={pixFor} months={months} onClose={() => setPixFor(null)} onPaid={() => setReloadKey((k) => k + 1)} />
+      )}
 
       <a
         href={`https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent('Olá! Tenho uma dúvida sobre a assinatura do Freguês.')}`}

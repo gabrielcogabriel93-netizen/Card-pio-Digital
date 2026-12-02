@@ -308,6 +308,8 @@ export async function getUserInfo(accessToken: string): Promise<MercadoPagoUserI
 export interface PaymentLookupResult {
   status: string
   externalReference: string | null
+  // Valor pago (transaction_amount): a mensalidade confere antes de liberar.
+  amount: number
   // Só vem preenchido pra pagamentos Pix ainda dentro da validade — usado
   // pra reexibir o mesmo QR numa nova tentativa sem criar outra cobrança.
   qrCode?: string
@@ -339,6 +341,7 @@ export async function getPayment(accessToken: string, paymentId: string): Promis
   return {
     status: data.status,
     externalReference: data.external_reference ?? null,
+    amount: Number(data.transaction_amount) || 0,
     qrCode: transactionData?.qr_code,
     qrCodeBase64: transactionData?.qr_code_base64,
     mercadoPagoFee: mercadoPagoFeeFrom(data.fee_details),

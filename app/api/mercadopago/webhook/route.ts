@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getPayment, getValidAccessToken, verifyWebhookSignature } from '@/lib/mercadoPago'
 import { resolveAutoConfirmStatus, applyAutomaticOrderConfirmation } from '@/lib/orderAutoConfirm'
 import { log, logError } from '@/lib/logger'
+import { settleSubscriptionPix } from '@/lib/subscriptionPix'
 
 export const runtime = 'nodejs'
 
@@ -51,10 +52,13 @@ export async function POST(request: NextRequest) {
       .maybeSingle()
 
     if (!order) {
-      // Não é pagamento de nenhum pedido de cliente final. A mensalidade
-      // da plataforma (migration 032) não passa mais pelo Mercado Pago —
-      // agora é Stripe (ver app/api/stripe/webhook) — então não há mais
-      // um segundo caminho aqui pra tratar.
+      // Mensalidade da plataforma paga por Pix (migration 067).
+      const { data: sub } = await admin.from('subscription_payments').select('id').eq('mercadopago_payment_id', dataId).maybeSingle()
+      if (sub) {
+        const result = await settleSubscriptionPix(admin, dataId)
+        log('api:mercadopago:webhook', 'mensalidade por Pix', { dataId, result })
+        return NextResponse.json({ ok: true })
+      }
       log('api:mercadopago:webhook', 'pagamento não corresponde a nenhum pedido conhecido', { dataId })
       return NextResponse.json({ ok: true })
     }

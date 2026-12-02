@@ -28,6 +28,9 @@ interface ComissaoRow {
   valorAssinatura: number
   valorComissao: number
   status: string
+  divulgadorId?: string
+  origem?: 'stripe' | 'pix'
+  pagaEm?: string | null
 }
 
 export default function AdminDivulgadoresPage() {
@@ -37,6 +40,7 @@ export default function AdminDivulgadoresPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
   const [copied, setCopied] = useState(false)
+  const [paying, setPaying] = useState<string | null>(null)
 
   const load = async () => {
     try {
@@ -223,6 +227,44 @@ export default function AdminDivulgadoresPage() {
         )}
       </div>
 
+      {(() => {
+        // Comissões do Pix (migration 067): a plataforma paga no fim do mês.
+        const open = (comissoes || []).filter((c) => c.status === 'a_pagar')
+        if (!open.length) return null
+        const byDiv = new Map<string, { nome: string; ids: string[]; total: number }>()
+        open.forEach((c) => {
+          const k = c.divulgadorId || c.divulgadorNome
+          const g = byDiv.get(k) || { nome: c.divulgadorNome, ids: [], total: 0 }
+          g.ids.push(c.id)
+          g.total += c.valorComissao
+          byDiv.set(k, g)
+        })
+        return (
+          <div className="card border-2 border-amber-200">
+            <h2 className="font-semibold text-gray-900 mb-1">Comissões a pagar (mensalidades por Pix)</h2>
+            <p className="text-sm text-gray-600 mb-3">No Pix o dinheiro entra todo na conta da plataforma. Pague cada divulgador e marque aqui.</p>
+            <ul className="divide-y divide-gray-100">
+              {Array.from(byDiv.entries()).map(([k, g]) => (
+                <li key={k} className="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span><strong>{g.nome}</strong> · {g.ids.length} {g.ids.length === 1 ? 'pagamento' : 'pagamentos'}</span>
+                  <span className="flex items-center gap-3">
+                    <strong className="tabular-nums">{formatCurrency(g.total)}</strong>
+                    <button type="button" className="btn-primary text-sm py-1.5" disabled={paying === k} onClick={async () => {
+                      setPaying(k)
+                      const r = await fetch('/api/admin/divulgadores/comissoes', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: g.ids }) })
+                      setPaying(null)
+                      if (!r.ok) return toast.error('Não foi possível marcar como paga.')
+                      setComissoes((prev) => (prev || []).map((c) => (g.ids.includes(c.id) ? { ...c, status: 'paga', pagaEm: new Date().toISOString() } : c)))
+                      toast.success('Comissão marcada como paga')
+                    }}>{paying === k ? <Loader2 size={14} className="animate-spin" /> : <><Check size={14} /> Marcar como paga</>}</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })()}
+
       <div className="card overflow-x-auto">
         <h2 className="font-semibold text-gray-900 mb-4">Extrato de comissões</h2>
         {!comissoes || comissoes.length === 0 ? (
@@ -248,8 +290,8 @@ export default function AdminDivulgadoresPage() {
                   <td className="py-2 pr-3">{formatCurrency(c.valorAssinatura)}</td>
                   <td className="py-2 pr-3 font-medium">{formatCurrency(c.valorComissao)}</td>
                   <td className="py-2 pr-3">
-                    <span className={`badge ${c.status === 'confirmada' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {c.status === 'confirmada' ? 'Confirmada' : 'Falhou'}
+                    <span className={`badge ${c.status === 'confirmada' || c.status === 'paga' ? 'bg-green-100 text-green-700' : c.status === 'a_pagar' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}`}>
+                      {c.status === 'confirmada' ? 'Paga (Stripe)' : c.status === 'paga' ? `Paga${c.pagaEm ? ` em ${formatDate(c.pagaEm)}` : ''}` : c.status === 'a_pagar' ? 'A pagar (Pix)' : 'Falhou'}
                     </span>
                   </td>
                 </tr>

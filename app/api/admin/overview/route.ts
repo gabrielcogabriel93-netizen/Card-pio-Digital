@@ -24,11 +24,14 @@ export async function GET() {
 
     const { data: establishments, error: estError } = await admin
       .from('establishments')
-      .select('id, name, slug, created_at, subscription_status, trial_ends_at, current_period_end, plan_tier, timezone')
+      .select('id, name, slug, created_at, subscription_status, trial_ends_at, current_period_end, plan_tier, timezone, whatsapp_number, stripe_subscription_id')
       .order('created_at', { ascending: false })
     if (estError) throw estError
 
     const billingEnabled = !!settings.billing_enabled
+    // Quem pagou por Pix (migration 067); sem a migration, fica vazio.
+    const { data: pixPaid } = await admin.from('subscription_payments').select('establishment_id').eq('status', 'approved').eq('method', 'pix')
+    const pixSet = new Set((pixPaid || []).map((p: { establishment_id: string }) => p.establishment_id))
     const rows = (establishments || []).map((e) => {
       const access = resolveSubscriptionAccess({
         billingEnabled,
@@ -48,6 +51,8 @@ export async function GET() {
         currentPeriodEnd: e.current_period_end,
         blocked: access.blocked,
         planTier: e.plan_tier === 'completo' ? 'completo' : 'essencial',
+        whatsapp: e.whatsapp_number || null,
+        payMethod: e.stripe_subscription_id && e.subscription_status === 'active' ? 'cartao' : pixSet.has(e.id) ? 'pix' : null,
       }
     })
 

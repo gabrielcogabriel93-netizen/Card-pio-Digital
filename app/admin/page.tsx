@@ -29,6 +29,8 @@ interface EstablishmentRow {
   currentPeriodEnd: string | null
   blocked: boolean
   planTier: 'essencial' | 'completo'
+  whatsapp?: string | null
+  payMethod?: 'cartao' | 'pix' | null
 }
 
 interface Overview {
@@ -323,6 +325,48 @@ export default function AdminPage() {
           </button>
         )}
       </div>
+
+      {overview.settings.billingEnabled && (() => {
+        // Vencimentos: vence em 7 dias, em carência (até 3 dias) e bloqueadas.
+        const now = Date.now()
+        const due = (r: EstablishmentRow) => (r.subscriptionStatus === 'active' ? r.currentPeriodEnd : r.trialEndsAt)
+        const rows = overview.establishments.filter((r) => r.subscriptionStatus !== 'exempt' && due(r))
+        const soon = rows.filter((r) => !r.blocked && new Date(due(r)!).getTime() > now && new Date(due(r)!).getTime() - now < 7 * 86400000 && r.payMethod !== 'cartao')
+        const grace = rows.filter((r) => !r.blocked && new Date(due(r)!).getTime() <= now)
+        const blocked = rows.filter((r) => r.blocked)
+        const groups = [
+          { title: 'Vence em até 7 dias', list: soon, cls: 'text-amber-800' },
+          { title: 'Em carência', list: grace, cls: 'text-orange-700' },
+          { title: 'Bloqueadas', list: blocked, cls: 'text-red-700' },
+        ]
+        if (!soon.length && !grace.length && !blocked.length) return null
+        return (
+          <div className="card">
+            <h2 className="text-lg font-semibold text-gray-900 mb-3">Vencimentos</h2>
+            <div className="grid md:grid-cols-3 gap-4">
+              {groups.map((g) => (
+                <div key={g.title}>
+                  <p className={`text-sm font-semibold mb-2 ${g.cls}`}>{g.title} ({g.list.length})</p>
+                  <ul className="space-y-1.5 text-sm">
+                    {g.list.slice(0, 15).map((r) => (
+                      <li key={r.id} className="flex items-center justify-between gap-2">
+                        <span className="truncate">{r.name} <span className="text-gray-500">· {formatDate(due(r))}{r.payMethod === 'pix' ? ' · Pix' : r.payMethod === 'cartao' ? ' · cartão' : r.subscriptionStatus === 'trial' ? ' · teste' : ''}</span></span>
+                        {r.whatsapp && (
+                          <a className="text-xs text-green-700 underline flex-shrink-0" target="_blank" rel="noopener noreferrer"
+                            href={`https://wa.me/55${r.whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')}?text=${encodeURIComponent(`Olá! Aqui é do Freguês. A assinatura da ${r.name} vence em ${formatDate(due(r))}. Dá para pagar com Pix (mensal ou anual) em Painel > Planos. Qualquer dúvida, estou por aqui!`)}`}>
+                            Avisar
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                    {!g.list.length && <li className="text-gray-400">Nenhuma</li>}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
 
       {/* Lista de estabelecimentos */}
       <div className="card overflow-x-auto">
