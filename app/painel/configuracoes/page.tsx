@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -337,9 +338,7 @@ export default function ConfiguracoesPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 size={32} className="animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -347,7 +346,7 @@ export default function ConfiguracoesPage() {
     <div className="space-y-6 max-w-3xl">
       <div>
         <h1 className="page-title">Configurações</h1>
-        <p className="text-gray-600 mt-1">Gerencie as configurações do seu estabelecimento.</p>
+        <p className="page-subtitle">Horários, entrega, pagamentos e aparência do cardápio. E-mail, senha e link ficam em <Link href="/painel/conta" className="font-semibold text-primary-700 underline">Minha conta</Link>.</p>
       </div>
 
       {mpBanner && (
@@ -365,22 +364,25 @@ export default function ConfiguracoesPage() {
 
       {/* Cardápio Link */}
       <div className="card">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Seu Cardápio Online</h2>
-        <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-gray-500">Link público do cardápio</p>
-            <p className="font-medium text-gray-900 truncate">
-              {typeof window !== 'undefined' && storeUrl()}
-            </p>
+        <h2 className="section-title mb-3">Seu cardápio online</h2>
+        <div className="rounded-xl bg-gray-50 p-4">
+          <p className="text-sm text-gray-500">Link público do cardápio</p>
+          <p className="font-semibold text-gray-900 break-all">
+            {typeof window !== 'undefined' && storeUrl()}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex">
+            <button onClick={copyLink} className="btn-secondary text-sm">
+              <Copy size={16} />
+              {copied ? 'Copiado!' : 'Copiar'}
+            </button>
+            <button onClick={shareLink} className="btn-primary text-sm">
+              <Share2 size={16} />
+              Compartilhar
+            </button>
+            <Link href="/painel/conta" className="btn-ghost col-span-2 text-sm text-primary-700 sm:ml-auto">
+              Personalizar link
+            </Link>
           </div>
-          <button onClick={copyLink} className="btn-secondary text-sm">
-            <Copy size={16} />
-            {copied ? 'Copiado!' : 'Copiar'}
-          </button>
-          <button onClick={shareLink} className="btn-primary text-sm">
-            <Share2 size={16} />
-            Compartilhar
-          </button>
         </div>
       </div>
 

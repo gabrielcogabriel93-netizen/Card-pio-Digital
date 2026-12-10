@@ -3,6 +3,7 @@
 // Caixa do dia (migration 065): abrir com fundo de troco, sangria e
 // suprimento, resumo ao vivo por forma de pagamento e fechamento com o
 // valor contado e a diferença. Comprovante para a térmica e para o WhatsApp.
+import { PageSkeleton } from '@/components/PageLoading'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -140,7 +141,7 @@ export default function CaixaPage() {
 
   const shareText = (s: Session) => closingText(store?.name || '', s.expected!, (s.counted as Partial<Record<CountedMethod, number>>) || null, 40)
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-500" /></div>
+  if (loading) return <PageSkeleton />
   if (pending) return <div className="space-y-4"><h1 className="page-title">Caixa</h1><p className="card text-sm text-amber-800 bg-amber-50">O caixa ainda não foi ativado no banco da plataforma (migration 065).</p></div>
 
   const diff = summary && closing ? differences(summary, countedValues()) : null
@@ -149,7 +150,7 @@ export default function CaixaPage() {
     <div className="space-y-6 max-w-3xl">
       <div>
         <h1 className="page-title">Caixa</h1>
-        <p className="text-gray-600 mt-1">Abra o caixa com o fundo de troco, registre sangrias e reforços e feche no fim do dia conferindo dinheiro, Pix e cartões.</p>
+        <p className="page-subtitle">Abra o caixa com o fundo de troco, registre sangrias e reforços e feche no fim do dia conferindo dinheiro, Pix e cartões.</p>
       </div>
 
       {closed && closed.expected && (

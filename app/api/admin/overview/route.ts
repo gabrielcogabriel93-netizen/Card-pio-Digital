@@ -29,6 +29,10 @@ export async function GET() {
     if (estError) throw estError
 
     const billingEnabled = !!settings.billing_enabled
+    // Telefone do titular (migration 068): quando existe, é por ele que a
+    // equipe fala com o dono; sem a migration, fica o WhatsApp da loja.
+    const { data: owners } = await admin.from('establishments').select('id, owner_phone')
+    const ownerPhone = new Map((owners || []).map((o: { id: string; owner_phone: string | null }) => [o.id, o.owner_phone]))
     // Quem pagou por Pix (migration 067); sem a migration, fica vazio.
     const { data: pixPaid } = await admin.from('subscription_payments').select('establishment_id').eq('status', 'approved').eq('method', 'pix')
     const pixSet = new Set((pixPaid || []).map((p: { establishment_id: string }) => p.establishment_id))
@@ -51,7 +55,7 @@ export async function GET() {
         currentPeriodEnd: e.current_period_end,
         blocked: access.blocked,
         planTier: e.plan_tier === 'completo' ? 'completo' : 'essencial',
-        whatsapp: e.whatsapp_number || null,
+        whatsapp: ownerPhone.get(e.id) || e.whatsapp_number || null,
         payMethod: e.stripe_subscription_id && e.subscription_status === 'active' ? 'cartao' : pixSet.has(e.id) ? 'pix' : null,
       }
     })

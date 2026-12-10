@@ -3,6 +3,7 @@
 // Motoboys (migration 064): cadastro, motoboy padrão, acerto (pagamento)
 // das entregas e histórico. A atribuição e o envio pelo WhatsApp ficam na
 // tela de Pedidos.
+import { PageSkeleton } from '@/components/PageLoading'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -168,14 +169,14 @@ export default function MotoboysPage() {
     return [`*Acerto · ${store?.name}*`, `${c.name}, ${PERIOD_LABEL[period].toLowerCase()} (${brDate(range.from)}${range.from !== range.to ? ` a ${brDate(range.to)}` : ''}):`, `Entregas: ${p.deliveries}`, `Valor: ${formatBRL(p.amount).replace(/ /g, ' ')}`, c.pay_mode === 'diaria' ? `(${p.days.size} diária(s) + entregas)` : ''].filter(Boolean).join('\n')
   }
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-500" /></div>
+  if (loading) return <PageSkeleton />
 
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="page-title">Motoboys</h1>
-          <p className="text-gray-600 mt-1">Cadastre quem faz suas entregas. O motoboy padrão entra sozinho em toda entrega; em Pedidos você troca e envia o pedido pelo WhatsApp dele.</p>
+          <p className="page-subtitle">Cadastre quem faz suas entregas. O motoboy padrão entra sozinho em toda entrega; em Pedidos você troca e envia o pedido pelo WhatsApp dele.</p>
         </div>
         {!pending && <button onClick={() => setForm({ ...EMPTY })} className="btn-primary"><Plus size={18} /> Novo motoboy</button>}
       </div>

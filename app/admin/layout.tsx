@@ -5,6 +5,8 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { logError } from '@/lib/logger'
 import { Loader2, ArrowLeft } from 'lucide-react'
+import { Logo } from '@/components/Logo'
+import { ThemeSwitcher } from '@/components/ThemeProvider'
 
 // Gate de UX (a segurança de verdade está em cada rota /api/admin/**,
 // que revalida o e-mail por conta própria via getPlatformAdminUser).
@@ -56,13 +58,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           layout não tem sidebar (autorização é de dono-da-plataforma,
           não de dono-de-estabelecimento, ver comentário acima), e
           nenhuma página aqui dentro linkava de volta pro /painel. */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/painel" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900">
-            <ArrowLeft size={16} />
+      <div className="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-gray-200 pt-safe">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <Link href="/painel" className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900">
+            <ArrowLeft size={16} aria-hidden="true" />
+            <Logo size={26} />
             Voltar ao painel
           </Link>
-          <nav className="flex gap-1 text-sm overflow-x-auto max-w-full" aria-label="Admin">
+          <ThemeSwitcher className="order-last w-auto sm:order-none [&>button>span]:sr-only [&>button]:min-h-[36px] [&>button]:px-2.5" />
+          <nav className="flex w-full gap-1 text-sm overflow-x-auto no-scrollbar sm:w-auto" aria-label="Admin">
             {(role === 'crescimento'
               ? [{ href: '/admin/crescimento', label: 'Crescimento' }]
               : [
@@ -76,7 +80,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 key={item.href}
                 href={item.href}
                 aria-current={pathname === item.href ? 'page' : undefined}
-                className={`px-3 py-1.5 rounded-lg font-medium ${pathname === item.href ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100'}`}
+                className={`whitespace-nowrap px-3 py-2 rounded-xl font-medium ${pathname === item.href ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100'}`}
               >
                 {item.label}
               </Link>

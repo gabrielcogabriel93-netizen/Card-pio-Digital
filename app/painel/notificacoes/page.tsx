@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -59,7 +60,7 @@ const ago = (iso: string) => {
 
 export default function NotificacoesPage() {
   return (
-    <Suspense fallback={<div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-500" size={32} /></div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Notificacoes />
     </Suspense>
   )
@@ -157,14 +158,14 @@ function Notificacoes() {
 
   const product = products.find((p) => p.id === productId)
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-500" size={32} /></div>
+  if (loading) return <PageSkeleton />
   if (!store) return null
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="page-title">Notificações</h1>
-        <p className="text-gray-600 mt-1">
+        <p className="page-subtitle">
           Fale com seus clientes direto no celular deles, pelo app da {store.name}. Sem custo por mensagem e sem depender do WhatsApp.
         </p>
       </div>
@@ -244,7 +245,7 @@ function Notificacoes() {
         {/* Prévia */}
         <aside className="space-y-2">
           <p className="text-sm font-medium text-gray-700">Como aparece no celular</p>
-          <div className="rounded-2xl bg-gray-900/90 p-3 text-white shadow-lg">
+          <div className="rounded-2xl bg-[#1C1F2E]/95 p-3 text-white shadow-lg ring-1 ring-white/10">
             <div className="flex items-start gap-3">
               <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-white flex-shrink-0">
                 {store.logo_url ? <SmartImage src={store.logo_url} alt="" fill sizes="36px" className="object-cover" /> : <Bell size={18} className="text-primary-600 m-2" />}
@@ -334,11 +335,30 @@ function Notificacoes() {
       </div>
 
       {/* Histórico */}
-      <section className="card overflow-x-auto">
-        <h2 className="font-semibold text-gray-900 mb-3">Mensagens enviadas</h2>
+      <section className="card">
+        <h2 className="section-title mb-3">Mensagens enviadas</h2>
         {campaigns.length === 0 ? (
-          <p className="text-sm text-gray-400">Nenhuma mensagem enviada ainda.</p>
+          <p className="text-sm text-gray-500">Nenhuma mensagem enviada ainda. A primeira que você enviar aparece aqui, com entregas e cliques.</p>
         ) : (
+          <>
+          {/* Celular: um cartão por mensagem */}
+          <ul className="divide-y divide-gray-100 sm:hidden">
+            {campaigns.map((c) => (
+              <li key={c.id} className="py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 font-semibold text-gray-900">{c.title}</p>
+                  <span className="shrink-0 text-xs text-gray-500">{ago(c.created_at)}</span>
+                </div>
+                <p className="mt-0.5 line-clamp-2 text-sm text-gray-500">{c.body}</p>
+                <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-gray-600">
+                  <span>{AUDIENCE_LABELS[c.audience] || c.audience}</span>
+                  <span className="tabular-nums">Entregues {c.sent_count}/{c.target_count}</span>
+                  <span className="tabular-nums">Cliques {c.click_count}{c.sent_count > 0 ? ` (${Math.round((c.click_count / c.sent_count) * 100)}%)` : ''}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-sm min-w-[560px]">
             <thead className="text-left text-xs text-gray-500">
               <tr><th className="py-2">Mensagem</th><th>Para</th><th className="text-right">Entregues</th><th className="text-right">Cliques</th><th className="text-right">Quando</th></tr>
@@ -355,15 +375,35 @@ function Notificacoes() {
               ))}
             </tbody>
           </table>
+          </div>
+          </>
         )}
       </section>
 
       {/* Aparelhos */}
-      <section className="card overflow-x-auto">
-        <h2 className="font-semibold text-gray-900 mb-3">Aparelhos dos clientes</h2>
+      <section className="card">
+        <h2 className="section-title mb-3">Aparelhos dos clientes</h2>
         {devices.length === 0 ? (
-          <p className="text-sm text-gray-400">Assim que alguém instalar o app ou ativar os avisos, aparece aqui.</p>
+          <p className="text-sm text-gray-500">Assim que alguém instalar o app ou ativar os avisos, aparece aqui.</p>
         ) : (
+          <>
+          <ul className="divide-y divide-gray-100 sm:hidden">
+            {devices.slice(0, 200).map((d) => (
+              <li key={d.id} className="flex items-center gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-gray-900">{d.customer_name || (d.customer_phone ? formatPhoneNumber(d.customer_phone) : 'Visitante')}</p>
+                  <p className="text-xs text-gray-500">
+                    {d.platform === 'ios' ? 'iPhone' : d.platform === 'android' ? 'Android' : 'Computador'} · {ago(d.last_seen_at)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  {d.installed ? <span className="badge bg-green-50 text-green-700">App instalado</span> : <span className="text-xs text-gray-500">Navegador</span>}
+                  {d.notifications_enabled ? <span className="badge bg-primary-50 text-primary-700">Avisos ativos</span> : <span className="text-xs text-gray-500">Avisos desligados</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-sm min-w-[520px]">
             <thead className="text-left text-xs text-gray-500">
               <tr><th className="py-2">Cliente</th><th>Aparelho</th><th>App</th><th>Avisos</th><th className="text-right">Última visita</th></tr>
@@ -380,6 +420,8 @@ function Notificacoes() {
               ))}
             </tbody>
           </table>
+          </div>
+          </>
         )}
       </section>
     </div>

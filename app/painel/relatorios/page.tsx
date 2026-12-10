@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { log, logError } from '@/lib/logger'
@@ -126,9 +127,7 @@ export default function RelatoriosPage() {
 
   if (loading && orders.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 size={32} className="animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -140,7 +139,7 @@ export default function RelatoriosPage() {
     <div className="space-y-6">
       <div>
         <h1 className="page-title">Relatórios</h1>
-        <p className="text-gray-600 mt-1">Faturamento, mais vendidos, horário de pico e ticket médio do período.</p>
+        <p className="page-subtitle">Faturamento, mais vendidos, horário de pico e ticket médio do período.</p>
       </div>
 
       {/* Period selector */}

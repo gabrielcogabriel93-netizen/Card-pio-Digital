@@ -63,7 +63,7 @@ export default function Pratos3DPage() {
     <div className="space-y-6 max-w-3xl">
       <div>
         <h1 className="page-title">Pratos em 3D</h1>
-        <p className="text-gray-600 mt-1">O cliente gira o prato no cardápio e toca em <strong>Ver na minha mesa</strong>: a câmera do celular coloca o prato em tamanho real sobre a mesa dele. Veja como fazer o 3D de um prato com o seu celular.</p>
+        <p className="page-subtitle">O cliente gira o prato no cardápio e toca em <strong>Ver na minha mesa</strong>: a câmera do celular coloca o prato em tamanho real sobre a mesa dele. Veja como fazer o 3D de um prato com o seu celular.</p>
       </div>
 
       <section className="card space-y-3">

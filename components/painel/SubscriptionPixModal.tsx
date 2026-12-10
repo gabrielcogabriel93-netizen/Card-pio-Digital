@@ -72,8 +72,8 @@ export function SubscriptionPixModal({ tier, months, onClose, onPaid }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pix-title">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-sm max-h-[94vh] overflow-y-auto p-6 animate-fade-in">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-sm max-h-[94vh] overflow-y-auto p-6 animate-slide-up sm:animate-fade-in">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div>
             <h2 id="pix-title" className="font-display text-lg font-extrabold text-gray-900">Pagar com Pix</h2>

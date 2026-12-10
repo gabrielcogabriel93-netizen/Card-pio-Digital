@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { log, logError } from '@/lib/logger'
@@ -159,9 +160,7 @@ export default function CategoriasPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500" />
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -170,7 +169,7 @@ export default function CategoriasPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="page-title">Categorias</h1>
-          <p className="text-gray-600 mt-1">Organize seus produtos em categorias.</p>
+          <p className="page-subtitle">Organize seus produtos em categorias.</p>
         </div>
         <button onClick={openNewCategory} className="btn-primary">
           <Plus size={18} />
@@ -256,9 +255,9 @@ export default function CategoriasPage() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setShowModal(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setShowModal(false)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-lg font-semibold text-gray-900">
                 {editingCategory ? 'Editar Categoria' : 'Nova Categoria'}

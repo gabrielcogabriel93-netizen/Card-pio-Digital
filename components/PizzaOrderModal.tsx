@@ -163,9 +163,9 @@ export function PizzaOrderModal({ productId, productName, productImageUrl, pizza
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/50" />
-        <div className="relative bg-white rounded-xl p-6">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" />
+        <div className="relative bg-white pb-safe animate-slide-up sm:animate-fade-in rounded-t-3xl sm:rounded-2xl p-6">
           <Loader2 size={24} className="animate-spin text-primary-500" />
         </div>
       </div>
@@ -174,9 +174,9 @@ export function PizzaOrderModal({ productId, productName, productImageUrl, pizza
 
   if (sizes.length === 0 || !ownFlavor) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-        <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center animate-fade-in">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+        <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-sm p-6 text-center animate-slide-up sm:animate-fade-in">
           <p className="text-gray-700 mb-4">Esse produto ainda não está com os tamanhos configurados. Fale com a loja.</p>
           <button onClick={onClose} className="btn-secondary w-full">Fechar</button>
         </div>
@@ -186,9 +186,9 @@ export function PizzaOrderModal({ productId, productName, productImageUrl, pizza
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-md max-h-[92vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl flex items-center justify-between">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-md max-h-[92vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-3xl sm:rounded-t-2xl flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             {productImageUrl && (
               // eslint-disable-next-line @next/next/no-img-element

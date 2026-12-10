@@ -159,8 +159,8 @@ export function OrderEditPanel({ order, onClose, onSaved }: Props) {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="edit-title">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-lg max-h-[94vh] flex flex-col animate-slide-up sm:animate-fade-in">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-lg max-h-[94vh] flex flex-col animate-slide-up sm:animate-fade-in">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 id="edit-title" className="font-display text-lg font-extrabold text-gray-900">Editar pedido</h2>

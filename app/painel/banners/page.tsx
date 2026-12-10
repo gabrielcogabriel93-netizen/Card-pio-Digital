@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -161,14 +162,14 @@ export default function BannersPage() {
     return `${LINKS.find((l) => l.value === b.link_type)?.label.toLowerCase()}: ${name}`
   }
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-500" /></div>
+  if (loading) return <PageSkeleton />
 
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="page-title flex items-center gap-2"><GalleryHorizontalEnd size={24} className="text-primary-600" /> Banners do cardápio</h1>
-          <p className="text-gray-600 mt-1">Aparecem no topo do cardápio, antes da busca, passando sozinhos. O cliente toca e vai direto para o produto, combo, categoria ou cupom.</p>
+          <p className="page-subtitle">Aparecem no topo do cardápio, antes da busca, passando sozinhos. O cliente toca e vai direto para o produto, combo, categoria ou cupom.</p>
         </div>
         <button onClick={() => startEdit()} className="btn-primary" disabled={needsMigration}><Plus size={18} /> Novo banner</button>
       </div>
@@ -243,7 +244,7 @@ export default function BannersPage() {
           <div key={b.id} className={`card p-3 flex flex-col sm:flex-row gap-3 ${b.is_active ? '' : 'opacity-60'}`}>
             <div className="relative w-full sm:w-64 aspect-[8/3] rounded-lg overflow-hidden bg-primary-500 flex-shrink-0">
               {b.image_url ? <SmartImage src={b.image_url} alt={b.title || 'Banner'} fill sizes="256px" className="object-cover" /> : (
-                <div className="absolute inset-0 p-3 text-white bg-gradient-to-br from-primary-500 to-primary-800"><p className="font-bold leading-tight">{b.title}</p><p className="text-xs">{b.subtitle}</p></div>
+                <div className="absolute inset-0 p-3 text-white bg-gradient-to-br from-primary-500 to-primary-800 dark:to-[#0E1A61]"><p className="font-bold leading-tight">{b.title}</p><p className="text-xs">{b.subtitle}</p></div>
               )}
             </div>
             <div className="flex-1 min-w-0">

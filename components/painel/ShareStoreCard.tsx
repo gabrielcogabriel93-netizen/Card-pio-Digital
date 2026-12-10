@@ -35,7 +35,7 @@ export function ShareStoreCard({ slug, name, customDomain }: { slug: string; nam
       <div className="flex flex-col md:flex-row gap-5">
         <div className="md:w-72 flex-shrink-0">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Como o cliente vê o link</p>
-          <div className="rounded-xl overflow-hidden border border-gray-200 bg-[#DCF8C6]">
+          <div className="rounded-xl overflow-hidden border border-gray-200 bg-[#DCF8C6] dark:bg-[#005C4B]">
             {imgOk ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/loja/${slug}/opengraph-image`} alt={`Prévia do link da ${name}`} className="w-full aspect-[1.91/1] object-cover bg-gray-100" onError={() => setImgOk(false)} />

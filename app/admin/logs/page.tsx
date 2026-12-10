@@ -162,7 +162,7 @@ export default function AdminLogsPage() {
                     {log.url && <p className="text-gray-600 break-all"><strong>Página:</strong> {log.url}</p>}
                     {log.user_agent && <p className="text-gray-600 break-all"><strong>Navegador:</strong> {log.user_agent}</p>}
                     {log.establishments && <p className="text-gray-600"><strong>Loja:</strong> {log.establishments.name} (/loja/{log.establishments.slug})</p>}
-                    <pre className="bg-gray-900 text-gray-100 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all max-h-80">{JSON.stringify(log.detail, null, 2)}</pre>
+                    <pre className="bg-[#14172B] text-[#E6E8F2] rounded-lg ring-1 ring-white/5 p-3 overflow-x-auto whitespace-pre-wrap break-all max-h-80">{JSON.stringify(log.detail, null, 2)}</pre>
                     {!log.resolved_at && (
                       <div className="flex gap-2">
                         <button onClick={() => resolve({ id: log.id })} className="btn-secondary text-xs py-1.5">Marcar como resolvido</button>

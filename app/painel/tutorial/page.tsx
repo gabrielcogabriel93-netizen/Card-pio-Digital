@@ -139,7 +139,7 @@ export default function TutorialPage() {
     <div className="space-y-6 max-w-3xl">
       <div>
         <h1 className="page-title">Tutorial</h1>
-        <p className="text-gray-600 mt-1">Como cada funcionalidade do painel funciona, passo a passo.</p>
+        <p className="page-subtitle">Como cada funcionalidade do painel funciona, passo a passo.</p>
       </div>
 
       <div className="space-y-3">

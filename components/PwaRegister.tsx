@@ -57,7 +57,7 @@ export default function PwaRegister() {
   if (!waitingWorker) return null
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] bg-gray-900 text-white rounded-lg shadow-lg px-4 py-3 flex items-center gap-3 text-sm max-w-[calc(100vw-2rem)]">
+    <div className="fixed bottom-[calc(1rem+var(--bottom-nav-h))] left-1/2 -translate-x-1/2 z-[100] bg-ink text-white ring-1 ring-white/10 rounded-lg shadow-lg px-4 py-3 flex items-center gap-3 text-sm max-w-[calc(100vw-2rem)]">
       <RefreshCw size={16} className="shrink-0 text-primary-400" />
       <span>Nova versão disponível.</span>
       <button

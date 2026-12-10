@@ -7,7 +7,7 @@ import Link from 'next/link'
 import type { Order, DashboardStats, BusinessType } from '@/types'
 import { paymentMethodLabel } from '@/lib/paymentMethods'
 import { ShareStoreCard } from '@/components/painel/ShareStoreCard'
-import { ShoppingCart, DollarSign, TrendingUp, Package, AlertTriangle, ArrowRight, Clock, Bike, Store, ChefHat, Layers, Settings, Wallet, CheckCircle2, Circle, ImageIcon, Palette, ListOrdered, QrCode } from 'lucide-react'
+import { ShoppingCart, Package, AlertTriangle, ArrowRight, Clock, Bike, Store, ChefHat, Layers, Settings, Wallet, CheckCircle2, Circle, ImageIcon, Palette, ListOrdered, QrCode, Megaphone, ChevronRight, Coffee } from 'lucide-react'
 import { isCustomStoreColor } from '@/lib/brand'
 import { SALE_STATUSES } from '@/lib/salesReport'
 
@@ -36,6 +36,7 @@ export default function Dashboard() {
   const [businessType, setBusinessType] = useState<BusinessType>('preparo')
   const [trackingEnabled, setTrackingEnabled] = useState(true)
   const [loading, setLoading] = useState(true)
+  const [firstName, setFirstName] = useState('')
   const [store, setStore] = useState<{ slug: string; name: string; customDomain: string | null } | null>(null)
   const [onboardingChecklist, setOnboardingChecklist] = useState({
     hasLogo: false,
@@ -58,6 +59,8 @@ export default function Dashboard() {
         log('painel:dashboard', 'sem usuário logado')
         return
       }
+
+      setFirstName(String(user.user_metadata?.name || '').trim().split(/\s+/)[0] || '')
 
       // Buscar estabelecimento
       const { data: est, error: estError } = await supabase
@@ -187,8 +190,8 @@ export default function Dashboard() {
 
   const getStatusLabel = (status: string) => {
     const labels: Record<string, string> = {
-      pending: 'Pendente',
-      confirmed: 'Confirmado',
+      pending: 'Aguardando',
+      confirmed: 'Aceito',
       preparing: 'Em preparo',
       completed: 'Concluído',
       cancelled: 'Cancelado',
@@ -198,285 +201,244 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500" />
+      <div className="space-y-4" aria-busy="true" aria-label="Carregando o resumo do dia">
+        <div className="skeleton h-8 w-56" />
+        <div className="skeleton h-24" />
+        <div className="skeleton h-40" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-24" />)}
+        </div>
       </div>
     )
   }
 
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
+  const ordersToday = stats.delivery_orders_today + stats.pickup_orders_today + stats.balcao_orders_today
+  const TypeIcon = BUSINESS_TYPE_ICON[businessType]
+
+  const steps = [
+    { done: onboardingChecklist.hasLogo, label: 'Adicione a logo da loja', href: '/painel/configuracoes', icon: ImageIcon },
+    { done: onboardingChecklist.hasCustomColor, label: 'Personalize a cor da marca', href: '/painel/configuracoes', icon: Palette },
+    { done: onboardingChecklist.hasCategory, label: 'Crie uma categoria', href: '/painel/categorias', icon: ListOrdered },
+    { done: onboardingChecklist.hasProduct, label: 'Cadastre um produto', href: '/painel/produtos', icon: Package },
+    { done: onboardingChecklist.hasPix, label: 'Configure sua chave Pix', href: '/painel/configuracoes', icon: QrCode },
+  ]
+  const completedCount = steps.filter((st) => st.done).length
+
+  const quickActions = [
+    { href: '/painel/balcao', label: 'Venda no balcão', icon: Store },
+    { href: '/painel/produtos', label: 'Produtos', icon: Package },
+    { href: '/painel/caixa', label: 'Caixa', icon: Wallet },
+    { href: '/painel/divulgar', label: 'Divulgar loja', icon: Megaphone },
+  ]
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-5 lg:space-y-6">
+      {/* Saudação */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="page-title">Início</h1>
-          <p className="text-gray-600 mt-1">Visão geral do seu negócio hoje.</p>
+          <p className="text-sm font-medium text-gray-500 first-letter:uppercase">
+            {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </p>
+          <h1 className="page-title">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
         </div>
         <Link
           href="/painel/configuracoes"
-          className="inline-flex items-center gap-2 text-sm bg-gray-100 hover:bg-gray-200 transition-colors px-3 py-2 rounded-lg text-gray-700 w-fit"
+          className="inline-flex w-fit items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
           title="Alterar em Configurações"
         >
-          {(() => {
-            const Icon = BUSINESS_TYPE_ICON[businessType]
-            return <Icon size={16} className="text-primary-600" />
-          })()}
+          <TypeIcon size={14} className="text-primary-600" aria-hidden="true" />
           {BUSINESS_TYPE_LABEL[businessType]}
-          <span className="text-gray-400">·</span>
+          <span className="text-gray-300" aria-hidden="true">·</span>
           {trackingEnabled ? 'Acompanhamento completo' : 'Fluxo simplificado'}
-          <Settings size={14} className="text-gray-400" />
+          <Settings size={13} className="text-gray-400" aria-hidden="true" />
         </Link>
-      </div>
+      </header>
 
-      {/* Onboarding checklist — só aparece enquanto não tiver terminado */}
-      {(() => {
-        const steps = [
-          { done: onboardingChecklist.hasLogo, label: 'Adicione a logo da loja', href: '/painel/configuracoes', icon: ImageIcon },
-          { done: onboardingChecklist.hasCustomColor, label: 'Personalize a cor da marca', href: '/painel/configuracoes', icon: Palette },
-          { done: onboardingChecklist.hasCategory, label: 'Crie uma categoria', href: '/painel/categorias', icon: ListOrdered },
-          { done: onboardingChecklist.hasProduct, label: 'Cadastre um produto', href: '/painel/produtos', icon: Package },
-          { done: onboardingChecklist.hasPix, label: 'Configure sua chave Pix', href: '/painel/configuracoes', icon: QrCode },
-        ]
-        const completedCount = steps.filter((s) => s.done).length
-        if (completedCount === steps.length) return null
-
-        return (
-          <div className="card">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-semibold text-gray-900">Complete seu cardápio</h2>
-              <span className="text-sm text-gray-500">{completedCount} de {steps.length}</span>
-            </div>
-            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden mb-4">
-              <div className="h-full bg-primary-500 transition-all" style={{ width: `${(completedCount / steps.length) * 100}%` }} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {steps.map((step) => (
-                <Link
-                  key={step.label}
-                  href={step.href}
-                  className={`flex items-center gap-2 p-2.5 rounded-lg text-sm transition-colors ${
-                    step.done ? 'text-gray-400' : 'text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {step.done ? <CheckCircle2 size={16} className="text-primary-500 flex-shrink-0" /> : <Circle size={16} className="text-gray-300 flex-shrink-0" />}
-                  <step.icon size={14} className="flex-shrink-0" />
-                  <span className={step.done ? 'line-through' : ''}>{step.label}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )
-      })()}
-
-      {store && <ShareStoreCard slug={store.slug} name={store.name} customDomain={store.customDomain} />}
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card">
-          <div className="flex items-center justify-between mb-2">
-            <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
-              <ShoppingCart size={20} className="text-yellow-600" />
-            </div>
-          </div>
-          <p className="stat-value">{stats.pending_orders}</p>
-          <p className="text-sm text-gray-600">Pedidos pendentes</p>
-        </div>
-
-        <div className="card">
-          <div className="flex items-center justify-between mb-2">
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-              <DollarSign size={20} className="text-green-600" />
-            </div>
-          </div>
-          <p className="stat-value">
-            {formatCurrency(stats.today_revenue)}
-          </p>
-          <p className="text-sm text-gray-600">Faturamento hoje</p>
-        </div>
-
-        <div className="card">
-          <div className="flex items-center justify-between mb-2">
-            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-              <TrendingUp size={20} className="text-blue-600" />
-            </div>
-          </div>
-          <p className="stat-value">
-            {formatCurrency(stats.average_ticket)}
-          </p>
-          <p className="text-sm text-gray-600">Ticket médio</p>
-        </div>
-
-        <div className="card">
-          <div className="flex items-center justify-between mb-2">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-              stats.low_stock_products > 0 ? 'bg-red-100' : 'bg-gray-100'
-            }`}>
-              <Package size={20} className={stats.low_stock_products > 0 ? 'text-red-600' : 'text-gray-600'} />
-            </div>
-          </div>
-          <p className="stat-value">{stats.low_stock_products}</p>
+      {/* Prioridade nº 1: pedidos esperando resposta */}
+      {stats.pending_orders > 0 ? (
+        <Link
+          href="/painel/pedidos"
+          className="flex items-center gap-4 rounded-2xl bg-comanda p-4 text-[#14172B] shadow-sm transition active:scale-[0.99] sm:p-5"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#14172B]/10">
+            <ShoppingCart size={24} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-xl font-extrabold leading-tight">
+              {stats.pending_orders} {stats.pending_orders === 1 ? 'pedido esperando' : 'pedidos esperando'}
+            </span>
+            <span className="block text-sm font-medium opacity-80">O cliente está aguardando sua resposta.</span>
+          </span>
+          <span className="hidden items-center gap-1 rounded-xl bg-[#14172B] px-4 py-2.5 text-sm font-bold text-white sm:inline-flex">
+            Responder <ArrowRight size={16} aria-hidden="true" />
+          </span>
+          <ChevronRight size={22} className="sm:hidden" aria-hidden="true" />
+        </Link>
+      ) : (
+        <div className="flex items-center gap-3 rounded-2xl border border-gray-200/80 bg-white p-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600">
+            <Coffee size={20} aria-hidden="true" />
+          </span>
           <p className="text-sm text-gray-600">
-            {stats.low_stock_products === 1 ? 'Produto com estoque baixo' : 'Produtos com estoque baixo'}
+            <strong className="text-gray-900">Nenhum pedido esperando.</strong> Quando chegar um, ele aparece aqui e em Pedidos.
           </p>
         </div>
-      </div>
+      )}
 
-      {/* Pedidos de hoje por tipo */}
-      <div className="card">
-        <h2 className="text-sm font-medium text-gray-700 mb-3">Pedidos de hoje por tipo</h2>
-        <div className="grid grid-cols-3 gap-3">
-          <div className="flex items-center gap-2 p-3 bg-teal-50 rounded-lg">
-            <Bike size={18} className="text-teal-600 flex-shrink-0" />
-            <div>
-              <p className="font-bold text-gray-900">{stats.delivery_orders_today}</p>
-              <p className="text-xs text-gray-500">Entrega</p>
+      {/* Resumo do dia */}
+      <section aria-labelledby="resumo-dia" className="overflow-hidden rounded-3xl bg-primary-500 text-white shadow-lg shadow-primary-500/20">
+        <div className="p-5 sm:p-6">
+          <h2 id="resumo-dia" className="text-sm font-semibold text-white/80">Faturamento de hoje</h2>
+          <p className="mt-1 font-display text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl">{formatCurrency(stats.today_revenue)}</p>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-md">
+            <div className="rounded-2xl bg-white/10 p-3">
+              <p className="text-xs font-medium text-white/75">Pedidos hoje</p>
+              <p className="font-display text-xl font-bold tabular-nums">{ordersToday}</p>
             </div>
-          </div>
-          <div className="flex items-center gap-2 p-3 bg-purple-50 rounded-lg">
-            <Store size={18} className="text-purple-600 flex-shrink-0" />
-            <div>
-              <p className="font-bold text-gray-900">{stats.pickup_orders_today}</p>
-              <p className="text-xs text-gray-500">Retirada</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg">
-            <Package size={18} className="text-blue-600 flex-shrink-0" />
-            <div>
-              <p className="font-bold text-gray-900">{stats.balcao_orders_today}</p>
-              <p className="text-xs text-gray-500">Balcão</p>
+            <div className="rounded-2xl bg-white/10 p-3">
+              <p className="text-xs font-medium text-white/75">Ticket médio</p>
+              <p className="font-display text-xl font-bold tabular-nums">{formatCurrency(stats.average_ticket)}</p>
             </div>
           </div>
         </div>
-      </div>
+        <div className="grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 bg-black/10 text-center">
+          {[
+            { label: 'Entrega', value: stats.delivery_orders_today, icon: Bike },
+            { label: 'Retirada', value: stats.pickup_orders_today, icon: Store },
+            { label: 'Balcão', value: stats.balcao_orders_today, icon: Package },
+          ].map((t) => (
+            <div key={t.label} className="flex flex-col items-center gap-0.5 px-2 py-3">
+              <t.icon size={16} className="text-comanda" aria-hidden="true" />
+              <span className="font-display text-lg font-bold tabular-nums">{t.value}</span>
+              <span className="text-[11px] font-medium text-white/75">{t.label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      {/* Recent Orders */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Pedidos Recentes</h2>
-          <Link
-            href="/painel/pedidos"
-            className="text-sm text-primary-600 hover:text-primary-700 font-medium flex items-center gap-1"
-          >
-            Ver todos
-            <ArrowRight size={16} />
+      {/* Alerta com contexto e ação */}
+      {stats.low_stock_products > 0 && (
+        <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <AlertTriangle size={20} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-amber-900">
+              {stats.low_stock_products === 1 ? '1 produto com estoque baixo ou zerado' : `${stats.low_stock_products} produtos com estoque baixo ou zerado`}
+            </p>
+            <p className="mt-0.5 text-sm text-amber-800">Reponha antes que o cliente encontre o item esgotado.</p>
+          </div>
+          <Link href="/painel/produtos" className="btn-secondary shrink-0 bg-white text-sm">Ver</Link>
+        </div>
+      )}
+
+      {/* Ações rápidas */}
+      <section aria-labelledby="atalhos">
+        <h2 id="atalhos" className="section-label">Atalhos</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {quickActions.map((a) => (
+            <Link
+              key={a.href}
+              href={a.href}
+              className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-gray-200/80 bg-white p-3 transition hover:border-primary-200 hover:bg-primary-50/50 active:scale-[0.98]"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                <a.icon size={20} aria-hidden="true" />
+              </span>
+              <span className="text-sm font-semibold leading-tight text-gray-900">{a.label}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Primeiros passos — só enquanto não terminou */}
+      {completedCount < steps.length && (
+        <section className="card">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="section-title">Complete seu cardápio</h2>
+            <span className="text-sm font-medium text-gray-500">{completedCount} de {steps.length}</span>
+          </div>
+          <div className="mb-3 h-2 w-full overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-valuenow={completedCount} aria-valuemin={0} aria-valuemax={steps.length}>
+            <div className="h-full rounded-full bg-primary-500 transition-all" style={{ width: `${(completedCount / steps.length) * 100}%` }} />
+          </div>
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            {steps.map((step) => (
+              <Link
+                key={step.label}
+                href={step.href}
+                className={`flex min-h-[44px] items-center gap-2.5 rounded-xl px-2.5 text-sm transition-colors ${
+                  step.done ? 'text-gray-400' : 'text-gray-800 hover:bg-gray-50'
+                }`}
+              >
+                {step.done ? <CheckCircle2 size={18} className="shrink-0 text-green-600" aria-hidden="true" /> : <Circle size={18} className="shrink-0 text-gray-300" aria-hidden="true" />}
+                <step.icon size={15} className="shrink-0" aria-hidden="true" />
+                <span className={step.done ? 'line-through' : 'font-medium'}>{step.label}</span>
+                {step.done && <span className="sr-only">(feito)</span>}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Pedidos recentes */}
+      <section aria-labelledby="recentes">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <h2 id="recentes" className="section-title">Pedidos recentes</h2>
+          <Link href="/painel/pedidos" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">
+            Ver todos <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
 
         {recentOrders.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <ShoppingCart size={40} className="mx-auto mb-3 text-gray-300" />
-            <p>Nenhum pedido ainda.</p>
-            <p className="text-sm mt-1">Compartilhe seu cardápio para começar a receber pedidos.</p>
+          <div className="empty-state">
+            <ShoppingCart size={36} className="text-gray-300" aria-hidden="true" />
+            <p className="font-semibold text-gray-700">Nenhum pedido ainda</p>
+            <p className="text-sm">Compartilhe o link do seu cardápio para receber os primeiros pedidos.</p>
+            <Link href="/painel/divulgar" className="btn-primary mt-2">Divulgar minha loja</Link>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="list-group">
             {recentOrders.map((order) => (
-              <div
-                key={order.id}
-                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
-                    <span className="text-primary-700 font-medium">
-                      {order.customer_name.charAt(0).toUpperCase()}
+              <Link key={order.id} href="/painel/pedidos" className="list-row">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 font-display font-bold text-primary-700">
+                  {order.customer_name.charAt(0).toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate text-sm font-semibold text-gray-900">{order.customer_name}</span>
+                    <span className={`${getStatusColor(order.status)} shrink-0`}>{getStatusLabel(order.status)}</span>
+                  </span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-gray-500">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock size={12} aria-hidden="true" />
+                      {new Date(order.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                     </span>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{order.customer_name}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs text-gray-500 flex items-center gap-1">
-                        <Clock size={12} />
-                        {new Date(order.created_at).toLocaleTimeString('pt-BR', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                    {order.source === 'online' && (
+                      <span className="inline-flex items-center gap-1">
+                        {order.order_type === 'pickup' ? <Store size={12} aria-hidden="true" /> : <Bike size={12} aria-hidden="true" />}
+                        {order.order_type === 'pickup' ? 'Retirada' : 'Entrega'}
                       </span>
-                      <span className={getStatusColor(order.status)}>
-                        {getStatusLabel(order.status)}
+                    )}
+                    {order.source === 'balcao' && <span>Balcão</span>}
+                    {order.payment_method && (
+                      <span className="inline-flex items-center gap-1">
+                        <Wallet size={12} aria-hidden="true" />
+                        {paymentMethodLabel(order.payment_method)}
                       </span>
-                      {order.source === 'online' && (
-                        <span className="text-xs text-gray-400 flex items-center gap-1">
-                          {order.order_type === 'pickup' ? <Store size={11} /> : <Bike size={11} />}
-                          {order.order_type === 'pickup' ? 'Retirada' : 'Entrega'}
-                        </span>
-                      )}
-                      {order.payment_method && (
-                        <span className="text-xs text-gray-400 flex items-center gap-1">
-                          <Wallet size={11} />
-                          {paymentMethodLabel(order.payment_method)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-medium text-gray-900">
-                    {formatCurrency(order.total)}
-                  </p>
-                  <p className="text-xs text-gray-500">{order.items.length} item(ns)</p>
-                </div>
-              </div>
+                    )}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-display text-sm font-bold tabular-nums text-gray-900">{formatCurrency(order.total)}</span>
+                  <span className="block text-xs text-gray-500">{order.items.length} {order.items.length === 1 ? 'item' : 'itens'}</span>
+                </span>
+              </Link>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Quick Actions */}
-      <div className="card">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Ações Rápidas</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Link
-            href="/painel/produtos"
-            className="flex items-center gap-3 p-4 bg-primary-50 rounded-lg hover:bg-primary-100 transition-colors"
-          >
-            <Package size={24} className="text-primary-600" />
-            <div>
-              <p className="font-medium text-primary-700">Gerenciar Produtos</p>
-              <p className="text-sm text-primary-600">Adicione ou edite produtos</p>
-            </div>
-          </Link>
-          <Link
-            href="/painel/pedidos"
-            className="flex items-center gap-3 p-4 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition-colors"
-          >
-            <ShoppingCart size={24} className="text-yellow-600" />
-            <div>
-              <p className="font-medium text-yellow-700">Ver Pedidos</p>
-              <p className="text-sm text-yellow-600">Gerencie pedidos pendentes</p>
-            </div>
-          </Link>
-          <Link
-            href="/painel/balcao"
-            className="flex items-center gap-3 p-4 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-          >
-            <Package size={24} className="text-blue-600" />
-            <div>
-              <p className="font-medium text-blue-700">Balcão / PDV</p>
-              <p className="text-sm text-blue-600">Venda presencial rápida</p>
-            </div>
-          </Link>
-        </div>
-      </div>
-
-      {/* Low stock alert */}
-      {stats.low_stock_products > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
-          <AlertTriangle size={20} className="text-amber-600 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-medium text-amber-800">
-              {stats.low_stock_products} produto(s) com estoque baixo
-            </p>
-            <p className="text-sm text-amber-700 mt-1">
-              Reveja os níveis de estoque para evitar faltar produtos.
-            </p>
-            <Link
-              href="/painel/produtos"
-              className="text-sm font-medium text-amber-800 hover:text-amber-900 underline mt-1 inline-block"
-            >
-              Ver produtos
-            </Link>
-          </div>
-        </div>
-      )}
+      {store && <ShareStoreCard slug={store.slug} name={store.name} customDomain={store.customDomain} />}
     </div>
   )
 }

@@ -1,17 +1,27 @@
 import type { Metadata, Viewport } from 'next'
-import { Bricolage_Grotesque, Figtree, JetBrains_Mono, Caveat } from 'next/font/google'
+import { Instrument_Sans, JetBrains_Mono, Caveat } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import PwaRegister from '@/components/PwaRegister'
 import GlobalErrorTracker from '@/components/GlobalErrorTracker'
 import { FeedbackHost } from '@/components/Feedback'
+import { ThemeProvider } from '@/components/ThemeProvider'
+import { THEME_INIT_SCRIPT } from '@/lib/themeMode'
 import { BRAND, iconUrl } from '@/lib/brand'
 import './globals.css'
 
-// Tipografia da marca: Bricolage Grotesque nos títulos, Figtree no texto,
+// Tipografia da marca: Alan Sans nos títulos e números de destaque
+// (arquivo local, variável 300-900), Instrument Sans em todo o texto,
 // JetBrains Mono em números de pedido e valores, Caveat só em anotações.
-const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
-const body = Figtree({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
+const display = localFont({
+  src: './fonts/AlanSans-latin.woff2',
+  variable: '--font-display',
+  display: 'swap',
+  weight: '300 900',
+  fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
+})
+const body = Instrument_Sans({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap', weight: ['500', '700'] })
 const hand = Caveat({ subsets: ['latin'], variable: '--font-hand', display: 'swap', weight: ['600', '700'] })
 
@@ -30,7 +40,6 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: iconUrl('/favicon.ico'), sizes: 'any' },
-      { url: iconUrl('/icon.svg'), type: 'image/svg+xml' },
       { url: iconUrl('/icons/favicon-32x32.png'), sizes: '32x32', type: 'image/png' },
       { url: iconUrl('/icons/icon-192x192.png'), sizes: '192x192', type: 'image/png' },
     ],
@@ -58,15 +67,18 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="pt-BR" className={`${display.variable} ${body.variable} ${mono.variable} ${hand.variable}`}>
+    <html lang="pt-BR" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable} ${hand.variable}`}>
       <head>
         <meta name="mobile-web-app-capable" content="yes" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="font-sans antialiased">
-        <PwaRegister />
-        <GlobalErrorTracker />
-        <main className="min-h-screen">{children}</main>
-        <FeedbackHost />
+        <ThemeProvider>
+          <PwaRegister />
+          <GlobalErrorTracker />
+          <main className="min-h-screen">{children}</main>
+          <FeedbackHost />
+        </ThemeProvider>
         <Analytics />
         <SpeedInsights />
       </body>

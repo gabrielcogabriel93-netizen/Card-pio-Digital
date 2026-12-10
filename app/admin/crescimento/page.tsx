@@ -56,7 +56,7 @@ function CrescimentoInner() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
       <div>
         <h1 className="page-title">Crescimento</h1>
-        <p className="text-gray-600 mt-1">Onde o Freguês está travando, quem precisa de contato hoje e como cada área está evoluindo.</p>
+        <p className="page-subtitle">Onde o Freguês está travando, quem precisa de contato hoje e como cada área está evoluindo.</p>
       </div>
 
       <div className="flex gap-1 overflow-x-auto no-scrollbar border-b border-gray-200" role="tablist">

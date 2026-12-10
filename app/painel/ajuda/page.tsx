@@ -77,7 +77,7 @@ export default function AjudaPage() {
     <div className="space-y-6 max-w-3xl">
       <div>
         <h1 className="page-title flex items-center gap-2"><LifeBuoy size={24} className="text-primary-600" /> Ajuda</h1>
-        <p className="text-gray-600 mt-1">Conte o que precisa e nossa equipe responde pelo WhatsApp. Para o passo a passo, veja o <Link href="/painel/tutorial" className="text-primary-600 underline">Tutorial</Link>.</p>
+        <p className="page-subtitle">Conte o que precisa e nossa equipe responde pelo WhatsApp. Para o passo a passo, veja o <Link href="/painel/tutorial" className="text-primary-600 underline">Tutorial</Link>.</p>
       </div>
 
       <form onSubmit={send} className="card space-y-4">

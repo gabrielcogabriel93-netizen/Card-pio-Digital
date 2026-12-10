@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { log, logError } from '@/lib/logger'
@@ -489,9 +490,7 @@ export default function PizzasPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 size={32} className="animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -502,7 +501,7 @@ export default function PizzasPage() {
           <PizzaIcon size={24} className="text-primary-500" />
           Pizzas
         </h1>
-        <p className="text-gray-600 mt-1">
+        <p className="page-subtitle">
           Cadastre os tamanhos, os sabores (com acréscimo por tamanho) e os adicionais. Depois, gere um
           produto pra cada sabor com um clique.
         </p>
@@ -777,9 +776,9 @@ export default function PizzasPage() {
 
       {/* Modal: Tamanho */}
       {showSizeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setShowSizeModal(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setShowSizeModal(false)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-lg font-semibold text-gray-900">{editingSize ? 'Editar Tamanho' : 'Novo Tamanho'}</h2>
               <button onClick={() => setShowSizeModal(false)} className="p-1 hover:bg-gray-100 rounded" aria-label="Fechar">
@@ -822,10 +821,10 @@ export default function PizzasPage() {
 
       {/* Modal: Sabor */}
       {showFlavorModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setShowFlavorModal(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-fade-in">
-            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-xl">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setShowFlavorModal(false)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-lg max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
+            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-3xl sm:rounded-t-2xl">
               <h2 className="text-lg font-semibold text-gray-900">{editingFlavor ? 'Editar Sabor' : 'Novo Sabor'}</h2>
               <button onClick={() => setShowFlavorModal(false)} className="p-1 hover:bg-gray-100 rounded" aria-label="Fechar">
                 <X size={20} />
@@ -912,10 +911,10 @@ export default function PizzasPage() {
 
       {/* Modal: Adicional */}
       {showAdditionalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setShowAdditionalModal(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-fade-in">
-            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-xl">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setShowAdditionalModal(false)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
+            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-3xl sm:rounded-t-2xl">
               <h2 className="text-lg font-semibold text-gray-900">{editingAdditional ? 'Editar Adicional' : 'Novo Adicional'}</h2>
               <button onClick={() => setShowAdditionalModal(false)} className="p-1 hover:bg-gray-100 rounded" aria-label="Fechar">
                 <X size={20} />

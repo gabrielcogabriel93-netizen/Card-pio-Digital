@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { PromoSuggestion } from '@/lib/promoStrategist'
@@ -78,7 +79,7 @@ export default function PromocoesPage() {
     load()
   }
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-500" /></div>
+  if (loading) return <PageSkeleton />
 
   const active = applied.filter((a) => a.status === 'ativa' && (!a.ends_at || new Date(a.ends_at) > new Date()))
   const past = applied.filter((a) => !active.includes(a)).slice(0, 10)
@@ -88,7 +89,7 @@ export default function PromocoesPage() {
     <div className="space-y-6 max-w-4xl">
       <div>
         <h1 className="page-title flex items-center gap-2"><BadgePercent size={24} className="text-primary-600" /> Sugestões de promoções</h1>
-        <p className="text-gray-600 mt-1">Toda semana, ofertas pensadas a partir dos seus produtos e das suas vendas, com a conta de por que cada uma dá lucro. Gostou? Aplique: ela entra no cardápio com banner no topo.</p>
+        <p className="page-subtitle">Toda semana, ofertas pensadas a partir dos seus produtos e das suas vendas, com a conta de por que cada uma dá lucro. Gostou? Aplique: ela entra no cardápio com banner no topo.</p>
         {orders30 < 5 && <p className="text-xs text-gray-500 mt-1">Ainda há poucos pedidos nos últimos 30 dias: as contas usam os seus preços e custos. Com mais vendas, as sugestões ficam mais certeiras.</p>}
       </div>
 

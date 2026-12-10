@@ -145,7 +145,7 @@ export default function PlanosPage() {
     <div className="space-y-6 max-w-3xl">
       <div>
         <h1 className="page-title">Planos</h1>
-        <p className="text-gray-600 mt-1">Sua assinatura e como apoiar o projeto.</p>
+        <p className="page-subtitle">Sua assinatura e como apoiar o projeto.</p>
       </div>
 
       {/* Status atual */}
@@ -359,9 +359,9 @@ export default function PlanosPage() {
 
       {/* Modal de doação */}
       {showDonateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setShowDonateModal(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto p-6 animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setShowDonateModal(false)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-sm max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto p-6 animate-slide-up sm:animate-fade-in">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-gray-900">Doar via PIX</h2>
               <button onClick={() => setShowDonateModal(false)} className="p-1 hover:bg-gray-100 rounded" aria-label="Fechar">

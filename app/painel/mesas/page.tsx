@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { log, logError } from '@/lib/logger'
@@ -202,9 +203,7 @@ export default function MesasPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 size={32} className="animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -217,7 +216,7 @@ export default function MesasPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="page-title">Mesas</h1>
-          <p className="text-gray-600 mt-1">
+          <p className="page-subtitle">
             Cada mesa tem um QR Code — o cliente escaneia, pede pelo celular e tudo fica na comanda até você fechar a conta.
           </p>
         </div>
@@ -322,9 +321,9 @@ export default function MesasPage() {
 
       {/* Modal: criar/renomear mesa */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setShowModal(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setShowModal(false)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-lg font-semibold text-gray-900">{editing ? 'Renomear Mesa' : 'Nova Mesa'}</h2>
               <button onClick={() => setShowModal(false)} className="p-1 hover:bg-gray-100 rounded" aria-label="Fechar">
@@ -359,9 +358,9 @@ export default function MesasPage() {
 
       {/* Modal: QR Code */}
       {qrTable && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print:relative print:inset-auto print:p-0">
-          <div className="fixed inset-0 bg-black/50 print:hidden" onClick={() => setQrTable(null)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto p-6 text-center animate-fade-in print:shadow-none">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 print:relative print:inset-auto print:p-0">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] print:hidden" onClick={() => setQrTable(null)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-sm max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto p-6 text-center animate-slide-up sm:animate-fade-in print:shadow-none">
             <button
               onClick={() => setQrTable(null)}
               className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded print:hidden"

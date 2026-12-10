@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { log, logError } from '@/lib/logger'
@@ -270,9 +271,7 @@ export default function CombosPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 size={32} className="animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -291,7 +290,7 @@ export default function CombosPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="page-title">Combos</h1>
-          <p className="text-gray-600 mt-1">Monte kits com preço fixo: pizza (inclusive meio a meio), lanche, bebida, sobremesa.</p>
+          <p className="page-subtitle">Monte kits com preço fixo: pizza (inclusive meio a meio), lanche, bebida, sobremesa.</p>
         </div>
         <button onClick={openNew} className="btn-primary">
           <Plus size={18} /> Novo combo
@@ -349,8 +348,8 @@ export default function CombosPage() {
 
       {draft && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="combo-title">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setDraft(null)} />
-          <div className="relative bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[94vh] flex flex-col animate-slide-up sm:animate-fade-in">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setDraft(null)} />
+          <div className="relative bg-white pb-safe w-full sm:max-w-2xl rounded-t-3xl sm:rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[94vh] flex flex-col animate-slide-up sm:animate-fade-in">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
               <h2 id="combo-title" className="font-display text-lg font-extrabold text-gray-900">{draft.id ? 'Editar combo' : 'Novo combo'}</h2>
               <button onClick={() => setDraft(null)} className="p-1 hover:bg-gray-100 rounded" aria-label="Fechar"><X size={20} /></button>

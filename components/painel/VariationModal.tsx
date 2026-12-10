@@ -100,9 +100,9 @@ export function VariationModal({
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/50" />
-        <div className="relative bg-white rounded-xl p-6 max-h-[90vh] overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" />
+        <div className="relative bg-white pb-safe animate-slide-up sm:animate-fade-in rounded-t-3xl sm:rounded-2xl p-6 max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto">
           <Loader2 size={24} className="animate-spin text-primary-500" />
         </div>
       </div>
@@ -110,10 +110,10 @@ export function VariationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[80vh] overflow-y-auto animate-fade-in">
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-md max-h-[80vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-3xl sm:rounded-t-2xl flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">{product.name}</h2>
             <p className="text-sm text-gray-500">Selecione as variações</p>

@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useState, useEffect } from 'react'
 import { SmartImage } from '@/components/SmartImage'
 import { createClient } from '@/lib/supabase/client'
@@ -30,6 +31,8 @@ export default function BalcaoPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [combos, setCombos] = useState<Combo[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
+  // Celular: o carrinho abre como folha inferior pela barra flutuante.
+  const [cartOpen, setCartOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
   const [loading, setLoading] = useState(true)
@@ -375,9 +378,7 @@ export default function BalcaoPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 size={32} className="animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -386,16 +387,16 @@ export default function BalcaoPage() {
   }
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 h-[calc(100vh-8rem)]">
+    <div className="flex flex-col lg:flex-row gap-6 lg:h-[calc(100vh-8rem)]">
       {/* Products Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-w-0">
         <div className="mb-4">
           <h1 className="page-title">Balcão / PDV</h1>
-          <p className="text-gray-600 mt-1">Venda presencial rápida.</p>
+          <p className="page-subtitle">Toque nos produtos para montar a venda.</p>
         </div>
 
         {/* Search and Filter */}
-        <div className="flex gap-4 mb-4">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mb-4">
           <div className="relative flex-1">
             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
@@ -404,11 +405,12 @@ export default function BalcaoPage() {
               className="input-field pl-10"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              autoFocus
+              aria-label="Buscar produto"
             />
           </div>
           <select
-            className="input-field w-48"
+            className="input-field sm:w-48"
+            aria-label="Categoria"
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
           >
@@ -421,7 +423,7 @@ export default function BalcaoPage() {
         </div>
 
         {/* Products Grid */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start">
+        <div className="flex-1 lg:overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start pb-20 lg:pb-0">
           {filterCategory === COMBOS_FILTER ? combos.map(combo => (
             <button
               key={combo.id}
@@ -474,13 +476,40 @@ export default function BalcaoPage() {
         </div>
       </div>
 
+      {/* Celular: barra flutuante com total que abre o carrinho */}
+      {!cartOpen && (
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          className="fixed inset-x-3 bottom-[calc(var(--bottom-nav-h)+0.75rem)] z-30 flex min-h-[56px] items-center gap-3 rounded-2xl bg-primary-500 px-4 text-white shadow-float lg:hidden"
+        >
+          <span className="relative">
+            <ShoppingCart size={22} aria-hidden="true" />
+            {cart.length > 0 && (
+              <span className="absolute -right-2 -top-2 min-w-[18px] rounded-full bg-comanda px-1 text-center text-[11px] font-bold leading-[18px] text-[#14172B]">{cart.length}</span>
+            )}
+          </span>
+          <span className="flex-1 text-left font-semibold">{cart.length === 0 ? 'Carrinho vazio' : 'Ver carrinho'}</span>
+          <span className="font-display text-lg font-bold tabular-nums">{formatCurrency(cartSubtotal)}</span>
+        </button>
+      )}
+      {cartOpen && <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] lg:hidden" onClick={() => setCartOpen(false)} aria-hidden="true" />}
+
       {/* Cart Area */}
-      <div className="w-full lg:w-96 bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col">
+      <div
+        className={`${cartOpen ? 'fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] rounded-t-3xl pb-safe animate-slide-up shadow-2xl' : 'hidden'} lg:static lg:z-auto lg:flex lg:max-h-none lg:pb-0 lg:animate-none w-full lg:w-96 bg-white lg:rounded-2xl lg:shadow-sm border border-gray-200 flex-col`}
+        role={cartOpen ? 'dialog' : undefined}
+        aria-modal={cartOpen ? true : undefined}
+        aria-label="Carrinho"
+      >
         <div className="p-4 border-b border-gray-200">
           <div className="flex items-center gap-2">
-            <ShoppingCart size={20} className="text-primary-500" />
+            <ShoppingCart size={20} className="text-primary-500" aria-hidden="true" />
             <h2 className="font-semibold text-gray-900">Carrinho</h2>
-            <span className="text-sm text-gray-500">({cart.length} itens)</span>
+            <span className="text-sm text-gray-500">({cart.length} {cart.length === 1 ? 'item' : 'itens'})</span>
+            <button type="button" onClick={() => setCartOpen(false)} className="icon-btn ml-auto lg:hidden" aria-label="Fechar carrinho">
+              <X size={20} />
+            </button>
           </div>
         </div>
 
@@ -489,7 +518,7 @@ export default function BalcaoPage() {
             <div className="text-center py-8 text-gray-400">
               <ShoppingCart size={40} className="mx-auto mb-2" />
               <p className="text-sm">Carrinho vazio</p>
-              <p className="text-xs mt-1">Clique nos produtos para adicionar</p>
+              <p className="text-xs mt-1">Toque nos produtos para adicionar</p>
             </div>
           ) : (
             cart.map((item, index) => (
@@ -542,10 +571,10 @@ export default function BalcaoPage() {
               </span>
             </div>
             <button
-              onClick={() => { setAttemptedSubmit(false); setShowCheckout(true) }}
+              onClick={() => { setAttemptedSubmit(false); setCartOpen(false); setShowCheckout(true) }}
               className="btn-primary w-full"
             >
-              Finalizar Venda
+              Finalizar venda
             </button>
           </div>
         )}
@@ -588,9 +617,9 @@ export default function BalcaoPage() {
 
       {/* Checkout Modal */}
       {showCheckout && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setShowCheckout(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-fade-in p-6">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setShowCheckout(false)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-slide-up sm:animate-fade-in p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">{isDelivery ? 'Pedido por telefone' : 'Finalizar Venda'}</h2>
 
             <div className="space-y-4">
@@ -690,7 +719,7 @@ export default function BalcaoPage() {
 
       {/* Resumo pós-venda */}
       {lastSale && (
-        <div className="fixed bottom-4 right-4 bg-white border border-gray-200 rounded-xl shadow-xl w-full max-w-xs animate-fade-in">
+        <div className="fixed bottom-[calc(1rem+var(--bottom-nav-h))] right-4 left-4 sm:left-auto z-40 bg-white border border-gray-200 rounded-2xl shadow-xl sm:w-full max-w-xs animate-fade-in">
           <div className="flex items-center justify-between gap-2 bg-green-500 text-white px-4 py-2.5 rounded-t-xl">
             <span className="flex items-center gap-2 font-medium text-sm">
               <CheckCircle size={18} />

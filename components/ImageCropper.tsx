@@ -98,7 +98,7 @@ export function ImageCropper({ file, format, onCancel, onDone }: {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Ajustar imagem">
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label="Ajustar imagem">
       <div className="fixed inset-0 bg-black/60" onClick={onCancel} />
       <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-xl p-4 sm:p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">

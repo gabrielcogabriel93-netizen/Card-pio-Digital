@@ -461,9 +461,9 @@ export default function AdminPage() {
 
       {/* Modal de ajuste de prazo */}
       {trialModalFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setTrialModalFor(null)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto p-6 animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setTrialModalFor(null)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-sm max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto p-6 animate-slide-up sm:animate-fade-in">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-gray-900">Ajustar prazo</h2>
               <button onClick={() => setTrialModalFor(null)} className="p-1 hover:bg-gray-100 rounded" aria-label="Fechar">

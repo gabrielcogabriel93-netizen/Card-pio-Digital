@@ -97,7 +97,7 @@ export function FeedbackHost() {
           <div
             key={t.id}
             className={`pointer-events-auto flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm shadow-lg animate-fade-in ${
-              t.kind === 'error' ? 'bg-red-600 text-white' : t.kind === 'success' ? 'bg-ink text-white' : 'bg-ink text-white'
+              t.kind === 'error' ? 'bg-red-600 text-white' : 'bg-ink text-white ring-1 ring-white/10'
             }`}
           >
             {t.kind === 'success' ? (

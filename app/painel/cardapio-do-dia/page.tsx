@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -123,7 +124,7 @@ export default function CardapioDoDiaPage() {
     load()
   }
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-500" /></div>
+  if (loading) return <PageSkeleton />
 
   const active = products.filter((p) => p.is_active)
   const byCategory = [
@@ -137,7 +138,7 @@ export default function CardapioDoDiaPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="page-title flex items-center gap-2"><CalendarDays size={24} className="text-primary-600" /> Cardápio do dia</h1>
-          <p className="text-gray-600 mt-1">Hoje é <strong>{WEEKDAY_LONG[today]}</strong>. Marque o que acabou: some do cardápio na hora e <strong>volta sozinho à meia-noite</strong>.</p>
+          <p className="page-subtitle">Hoje é <strong>{WEEKDAY_LONG[today]}</strong>. Marque o que acabou: some do cardápio na hora e <strong>volta sozinho à meia-noite</strong>.</p>
         </div>
         {anySoldOut && <button onClick={resetAll} className="btn-secondary text-sm"><RotateCcw size={15} /> Repor tudo agora</button>}
       </div>

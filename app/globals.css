@@ -3,21 +3,14 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    /* Azul "caneta" da marca (lib/brand.ts) — vira a paleta `primary-*`
-       do Tailwind na landing, no login e no painel. O cardápio público de
-       cada loja sobrescreve essas variáveis inline com a cor da loja
-       (ver lib/theme.ts): o cliente final vê a marca da loja, não a nossa. */
-    --color-primary-50: 244 245 251;
-    --color-primary-100: 209 213 239;
-    --color-primary-200: 170 179 230;
-    --color-primary-300: 128 143 225;
-    --color-primary-400: 83 105 223;
-    --color-primary-500: 35 64 224;
-    --color-primary-600: 26 50 184;
-    --color-primary-700: 20 38 140;
-    --color-primary-800: 14 26 97;
-    --color-primary-900: 8 15 54;
+  /* As variáveis de cor (paletas, superfície, primária) vêm do plugin em
+     tailwind.config.ts: valores claros em :root e escuros em .dark. O
+     cardápio público de cada loja sobrescreve --color-primary-* inline
+     com a cor da loja (lib/theme.ts). */
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -30,38 +23,94 @@
   }
 
   :focus-visible {
-    outline: 3px solid rgb(var(--color-primary-300));
+    outline: 3px solid rgb(var(--color-primary-400));
     outline-offset: 2px;
+  }
+
+  /* Campos no tema escuro: o plugin de formulários fixa fundo branco. */
+  .dark :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']) {
+    background-color: rgb(var(--surface));
+    color: rgb(var(--c-gray-900));
+    border-color: rgb(var(--c-gray-300));
+  }
+  .dark :is(input, textarea)::placeholder {
+    color: rgb(var(--c-gray-400));
+  }
+  .dark :is([type='checkbox'], [type='radio']):not(:checked) {
+    background-color: rgb(var(--surface));
+    border-color: rgb(var(--c-gray-400));
+  }
+  .dark select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238e96ba' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  }
+  /* Imagens e fotos não ficam "acesas" demais no escuro. */
+  .dark img:not([data-keep-bright]) {
+    filter: brightness(0.96);
   }
 }
 
 @layer components {
+  /* Botões: mesma altura mínima de toque (44px) em todo o app. */
   .btn-primary {
-    @apply bg-primary-500 hover:bg-primary-600 text-white font-medium py-2.5 px-5 rounded-lg transition-colors duration-200 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-primary-500;
+    @apply bg-primary-500 hover:bg-primary-600 active:scale-[0.98] text-white font-semibold min-h-[44px] py-2.5 px-5 rounded-xl shadow-sm shadow-primary-500/20 transition duration-150 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-primary-500 disabled:active:scale-100;
   }
 
   .btn-secondary {
-    @apply bg-gray-100 hover:bg-gray-200 text-gray-900 font-medium py-2.5 px-5 rounded-lg transition-colors duration-200 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-100;
+    @apply bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-900 font-semibold min-h-[44px] py-2.5 px-5 rounded-xl transition duration-150 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-100;
   }
 
   .btn-outline {
-    @apply border-2 border-primary-500 text-primary-600 hover:bg-primary-50 font-medium py-2.5 px-5 rounded-lg transition-colors duration-200 inline-flex items-center justify-center gap-2;
+    @apply border-2 border-primary-500 text-primary-600 hover:bg-primary-50 active:scale-[0.98] font-semibold min-h-[44px] py-2 px-5 rounded-xl transition duration-150 inline-flex items-center justify-center gap-2;
+  }
+
+  .btn-ghost {
+    @apply text-gray-700 hover:bg-gray-100 active:scale-[0.98] font-semibold min-h-[44px] py-2.5 px-4 rounded-xl transition duration-150 inline-flex items-center justify-center gap-2;
+  }
+
+  /* Destaque amarelo da marca: só para a ação mais importante da tela. */
+  .btn-accent {
+    @apply bg-comanda text-[#14172B] hover:brightness-95 active:scale-[0.98] font-bold min-h-[44px] py-2.5 px-5 rounded-xl shadow-sm transition duration-150 inline-flex items-center justify-center gap-2 disabled:opacity-50;
   }
 
   .btn-danger {
-    @apply bg-red-500 hover:bg-red-600 text-white font-medium py-2.5 px-5 rounded-lg transition-colors duration-200 inline-flex items-center justify-center gap-2;
+    @apply bg-red-600 hover:brightness-110 active:scale-[0.98] text-white font-semibold min-h-[44px] py-2.5 px-5 rounded-xl transition duration-150 inline-flex items-center justify-center gap-2 disabled:opacity-50;
+  }
+
+  .icon-btn {
+    @apply inline-flex h-11 w-11 items-center justify-center rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 active:scale-95 transition;
   }
 
   .input-field {
-    @apply w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all duration-200;
+    @apply w-full min-h-[44px] px-4 py-2.5 bg-white border border-gray-300 rounded-xl text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-primary-500/40 focus:border-primary-500 outline-none transition duration-150;
+  }
+
+  .field-label {
+    @apply block text-sm font-semibold text-gray-800 mb-1.5;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-xs text-gray-500;
   }
 
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6;
+    @apply bg-white rounded-2xl border border-gray-200/80 shadow-[0_1px_2px_rgb(15_23_60/0.04)] p-4 sm:p-6;
   }
 
   .card-hover {
-    @apply card hover:shadow-md hover:border-gray-200 transition-all duration-200;
+    @apply card hover:shadow-md hover:border-gray-300 transition-all duration-200;
+  }
+
+  /* Lista agrupada estilo iOS: linhas tocáveis dentro de um cartão. */
+  .list-group {
+    @apply bg-white rounded-2xl border border-gray-200/80 divide-y divide-gray-100 overflow-hidden;
+  }
+
+  .list-row {
+    @apply flex items-center gap-3 px-4 min-h-[56px] py-3 text-gray-900 hover:bg-gray-50 active:bg-gray-100 transition-colors;
+  }
+
+  .section-label {
+    @apply px-1 pb-2 text-xs font-semibold uppercase tracking-wider text-gray-500;
   }
 
   /* Etiqueta de informação no topo do cardápio (tempo, frete, mínimo) */
@@ -74,11 +123,11 @@
   }
 
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold;
   }
 
   .badge-pending {
-    @apply badge bg-yellow-100 text-yellow-800;
+    @apply badge bg-amber-100 text-amber-800;
   }
 
   .badge-confirmed {
@@ -97,18 +146,65 @@
     @apply badge bg-red-100 text-red-800;
   }
 
-  /* Tokens de tipografia — o <h1> de toda tela do painel e o número
-     grande dos cards de estatística (Dashboard, Relatórios, Admin...) já
-     convergiam pro mesmo par de classes soltas em ~20 arquivos; nomear
-     aqui transforma "mudar o tamanho de todo título de página" numa
-     edição de uma linha em vez de um find-and-replace por arquivo. */
+  /* Controle segmentado (ex.: Claro / Escuro / Automático). */
+  .segmented {
+    @apply inline-flex w-full rounded-xl bg-gray-100 p-1 gap-1;
+  }
+  .segmented > * {
+    @apply flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg px-1.5 sm:px-3 text-[13px] sm:text-sm font-semibold text-gray-600 transition;
+  }
+  .segmented > * > span {
+    @apply truncate;
+  }
+  .segmented > * > svg {
+    @apply shrink-0;
+  }
+  .segmented > [aria-pressed='true'],
+  .segmented > [aria-checked='true'] {
+    @apply bg-white text-gray-900 shadow-sm;
+  }
+
+  /* Tokens de tipografia: Alan Sans em títulos e números de destaque. */
   .page-title {
-    @apply font-display text-2xl font-extrabold tracking-tight text-gray-900;
+    @apply font-display text-[1.6rem] leading-tight sm:text-3xl font-extrabold tracking-tight text-gray-900;
+  }
+
+  .page-subtitle {
+    @apply mt-1 text-sm sm:text-base text-gray-500;
+  }
+
+  .section-title {
+    @apply font-display text-lg font-bold tracking-tight text-gray-900;
   }
 
   .stat-value {
-    @apply font-display text-2xl font-extrabold text-gray-900 tabular-nums;
+    @apply font-display text-2xl font-extrabold text-gray-900 tabular-nums tracking-tight;
   }
+
+  /* Estado vazio orientativo. */
+  .empty-state {
+    @apply flex flex-col items-center justify-center text-center gap-2 rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-10 text-gray-500;
+  }
+
+  /* Esqueleto de carregamento. */
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-gray-200/70;
+  }
+}
+
+/* Áreas seguras (iPhone com notch / barra de gestos do Android) */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Troca de tema sem "piscar": desliga transições no instante da troca. */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }
 
 /* Rolagem horizontal sem barra visível (abas e chips) */
@@ -129,12 +225,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgb(var(--c-gray-300));
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgb(var(--c-gray-400));
 }
 
 /* Animações */
@@ -171,6 +267,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in, .animate-slide-in, .animate-slide-up, .animate-ring { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
 /* Borda serrilhada de comanda (assinatura visual da marca) */
@@ -227,5 +324,19 @@
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+/* Altura do menu inferior do painel no celular: elementos flutuantes
+   (aviso de nova versão, carrinho do balcão) sobem acima dele. */
+:root {
+  --bottom-nav-h: 0px;
+}
+.has-bottom-nav {
+  --bottom-nav-h: calc(4.25rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .has-bottom-nav {
+    --bottom-nav-h: 0px;
   }
 }

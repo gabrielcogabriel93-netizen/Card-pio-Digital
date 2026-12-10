@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -21,6 +22,7 @@ import type { Courier, Order, OrderItem, OrderAutomationMode } from '@/types'
 import {
   Loader2, Clock, CheckCircle, ChefHat, XCircle, Search, Printer, Bike, Store, MapPin, Wallet, Bot, Table2,
   BellRing, Volume2, Send, PackageCheck, MessageCircle, Pencil,
+  Settings2,
 } from 'lucide-react'
 
 // Sem paginação ainda: os 200 mais recentes cobrem o dia de qualquer loja.
@@ -29,11 +31,11 @@ const ETA_CHOICES = [20, 35, 50]
 const PAPER_KEY = 'painel:paper-width'
 
 const columnStyles = {
-  yellow: { bg: 'bg-amber-50', icon: 'text-amber-600', title: 'text-amber-900', badge: 'bg-amber-200 text-amber-900' },
-  blue: { bg: 'bg-blue-50', icon: 'text-blue-600', title: 'text-blue-900', badge: 'bg-blue-200 text-blue-900' },
-  purple: { bg: 'bg-purple-50', icon: 'text-purple-600', title: 'text-purple-900', badge: 'bg-purple-200 text-purple-900' },
-  green: { bg: 'bg-green-50', icon: 'text-green-600', title: 'text-green-900', badge: 'bg-green-200 text-green-900' },
-  red: { bg: 'bg-red-50', icon: 'text-red-600', title: 'text-red-900', badge: 'bg-red-200 text-red-900' },
+  yellow: { bg: 'bg-amber-50', lgBg: 'lg:bg-amber-50', icon: 'text-amber-600', title: 'text-amber-900', badge: 'bg-amber-200 text-amber-900' },
+  blue: { bg: 'bg-blue-50', lgBg: 'lg:bg-blue-50', icon: 'text-blue-600', title: 'text-blue-900', badge: 'bg-blue-200 text-blue-900' },
+  purple: { bg: 'bg-purple-50', lgBg: 'lg:bg-purple-50', icon: 'text-purple-600', title: 'text-purple-900', badge: 'bg-purple-200 text-purple-900' },
+  green: { bg: 'bg-green-50', lgBg: 'lg:bg-green-50', icon: 'text-green-600', title: 'text-green-900', badge: 'bg-green-200 text-green-900' },
+  red: { bg: 'bg-red-50', lgBg: 'lg:bg-red-50', icon: 'text-red-600', title: 'text-red-900', badge: 'bg-red-200 text-red-900' },
 } as const
 
 const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
@@ -73,6 +75,9 @@ export default function PedidosPage() {
   const [unseen, setUnseen] = useState<Set<string>>(new Set())
   const [audioBlocked, setAudioBlocked] = useState(false)
   const [, forceTick] = useState(0)
+  // Celular: uma coluna por vez (abas de status) e ajustes recolhidos.
+  const [mobileStatus, setMobileStatus] = useState<Order['status']>('pending')
+  const [showTools, setShowTools] = useState(false)
   const autoPrintRef = useRef<boolean | null>(null)
   const establishmentIdRef = useRef('')
   // Pedidos que esta tela já conhece: o alerta de pedido novo sai uma vez
@@ -422,9 +427,7 @@ export default function PedidosPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 size={32} className="animate-spin text-primary-500" />
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -434,32 +437,44 @@ export default function PedidosPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="page-title">Pedidos</h1>
-          <p className="text-gray-600 mt-1">Aceite, acompanhe e avise o cliente em cada etapa.</p>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="page-title">Pedidos</h1>
+            <p className="page-subtitle">Aceite, acompanhe e avise o cliente em cada etapa.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowTools((v) => !v)}
+            aria-expanded={showTools}
+            className="btn-secondary shrink-0 px-3 text-sm lg:hidden"
+          >
+            <Settings2 size={16} aria-hidden="true" /> Som e impressora
+          </button>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          {establishmentId && <PushNotificationToggle establishmentId={establishmentId} />}
-          {establishmentId && (
-            <AutoPrintToggle
-              establishmentId={establishmentId}
-              autoPrintEnabled={autoPrintEnabled}
-              printerLabel={printerLabel}
-              onChange={({ autoPrintEnabled: next, printerLabel: nextLabel }) => {
-                setAutoPrintEnabled(next)
-                setPrinterLabel(nextLabel)
-              }}
-            />
-          )}
-          <select value={paperWidth} onChange={(e) => changePaper(Number(e.target.value) as PaperWidth)} className="input-field py-2 text-sm w-auto" aria-label="Largura do papel da impressora">
-            <option value={80}>Papel 80 mm</option>
-            <option value={58}>Papel 58 mm</option>
-          </select>
-          <Link href="/painel/impressora" className="text-sm text-primary-700 hover:underline whitespace-nowrap">Configurar impressora</Link>
-          <div className="relative sm:w-64">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input type="search" placeholder="Nome, telefone ou nº" className="input-field pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className={`${showTools ? 'flex' : 'hidden'} flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3 lg:flex lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0`}>
+            {establishmentId && <PushNotificationToggle establishmentId={establishmentId} />}
+            {establishmentId && (
+              <AutoPrintToggle
+                establishmentId={establishmentId}
+                autoPrintEnabled={autoPrintEnabled}
+                printerLabel={printerLabel}
+                onChange={({ autoPrintEnabled: next, printerLabel: nextLabel }) => {
+                  setAutoPrintEnabled(next)
+                  setPrinterLabel(nextLabel)
+                }}
+              />
+            )}
+            <select value={paperWidth} onChange={(e) => changePaper(Number(e.target.value) as PaperWidth)} className="input-field py-2 text-sm w-auto" aria-label="Largura do papel da impressora">
+              <option value={80}>Papel 80 mm</option>
+              <option value={58}>Papel 58 mm</option>
+            </select>
+            <Link href="/painel/impressora" className="text-sm text-primary-700 hover:underline whitespace-nowrap">Configurar impressora</Link>
+          </div>
+          <div className="relative lg:w-64">
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+            <input type="search" placeholder="Nome, telefone ou nº" aria-label="Buscar pedido" className="input-field pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
         </div>
       </div>
@@ -506,15 +521,44 @@ export default function PedidosPage() {
         )
       )}
 
-      {/* Kanban */}
-      <div className="flex gap-4 overflow-x-auto pb-4 snap-x">
+      {/* Celular: abas por status, uma coluna por vez */}
+      <div role="tablist" aria-label="Status dos pedidos" className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] z-20 -mx-4 flex gap-2 overflow-x-auto bg-gray-50/95 px-4 py-2 backdrop-blur no-scrollbar lg:hidden">
+        {columns.map((column) => {
+          const count = ordersByStatus(column.status).length
+          const active = mobileStatus === column.status
+          return (
+            <button
+              key={column.status}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setMobileStatus(column.status)}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition ${
+                active ? 'border-primary-500 bg-primary-500 text-white' : 'border-gray-200 bg-white text-gray-700'
+              }`}
+            >
+              {column.label}
+              <span className={`min-w-[22px] rounded-full px-1.5 text-center text-xs tabular-nums ${active ? 'bg-white/20' : column.status === 'pending' && count > 0 ? 'bg-comanda text-[#14172B]' : 'bg-gray-100 text-gray-600'}`}>
+                {count}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Kanban (computador) / coluna escolhida (celular) */}
+      <div className="lg:flex lg:gap-4 lg:overflow-x-auto lg:pb-4 lg:snap-x">
         {columns.map((column) => {
           const columnOrders = ordersByStatus(column.status)
           const style = columnStyles[column.color]
           return (
-            <section key={column.status} className="min-w-[290px] w-[290px] flex-shrink-0 snap-start" aria-label={column.label}>
-              <div className={`${style.bg} rounded-2xl p-3`}>
-                <div className="flex items-center justify-between mb-3 px-1">
+            <section
+              key={column.status}
+              className={`${mobileStatus === column.status ? 'block' : 'hidden'} lg:block lg:min-w-[290px] lg:w-[290px] lg:flex-shrink-0 lg:snap-start`}
+              aria-label={column.label}
+            >
+              <div className={`${style.lgBg} lg:rounded-2xl lg:p-3`}>
+                <div className="hidden lg:flex items-center justify-between mb-3 px-1">
                   <div className="flex items-center gap-2">
                     <column.icon size={16} className={style.icon} />
                     <h3 className={`font-semibold ${style.title} text-sm`}>{column.label}</h3>
@@ -528,7 +572,7 @@ export default function PedidosPage() {
                     const late = order.status === 'pending' ? age >= 5 : order.eta_minutes && order.accepted_at ? minutesSince(order.accepted_at) > order.eta_minutes : false
                     const isNew = unseen.has(order.id)
                     return (
-                      <div key={order.id} className={`bg-white rounded-xl border ${isNew ? 'border-amber-400 ring-2 ring-amber-200' : 'border-gray-100'} shadow-sm`}>
+                      <div key={order.id} className={`bg-white rounded-2xl border ${isNew ? 'border-amber-400 ring-2 ring-amber-200' : 'border-gray-200/80'} shadow-sm`}>
                         <button onClick={() => openOrder(order)} className="w-full text-left p-3">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -597,7 +641,11 @@ export default function PedidosPage() {
                       </div>
                     )
                   })}
-                  {columnOrders.length === 0 && <div className="text-center py-8 text-gray-400 text-sm">Nenhum pedido</div>}
+                  {columnOrders.length === 0 && (
+                    <div className="py-10 text-center text-sm text-gray-500 lg:py-8">
+                      {search ? 'Nenhum pedido encontrado nesta etapa.' : column.status === 'pending' ? 'Nenhum pedido esperando. Os novos aparecem aqui com som.' : 'Nenhum pedido nesta etapa.'}
+                    </div>
+                  )}
                 </div>
               </div>
             </section>
@@ -608,8 +656,8 @@ export default function PedidosPage() {
       {/* Detalhe do pedido */}
       {selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="order-title">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setSelectedOrder(null)} />
-          <div className="relative bg-white rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setSelectedOrder(null)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto animate-slide-up sm:animate-fade-in">
             <div className="sticky top-0 bg-white border-b border-gray-100 px-5 py-4 z-10">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -821,9 +869,9 @@ export default function PedidosPage() {
       )}
 
       {cancelPrompt && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setCancelPrompt(null)} />
-          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 animate-fade-in">
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setCancelPrompt(null)} />
+          <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-2xl shadow-xl w-full max-w-sm p-6 animate-slide-up sm:animate-fade-in">
             <h2 id="cancel-title" className="font-display text-lg font-extrabold text-gray-900 mb-1">Cancelar pedido</h2>
             <p className="text-sm text-gray-600 mb-4">{cancelPrompt.warning}</p>
             <div className="flex flex-wrap gap-2 mb-3">

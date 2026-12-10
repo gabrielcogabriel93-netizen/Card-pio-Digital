@@ -2,6 +2,7 @@
 
 // Guia de impressão de recibos: configuração passo a passo por aparelho,
 // recibo de teste, impressão automática e solução de problemas.
+import { PageSkeleton } from '@/components/PageLoading'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -131,7 +132,7 @@ export default function ImpressoraPage() {
   }
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64"><Loader2 size={32} className="animate-spin text-primary-500" /></div>
+    return <PageSkeleton />
   }
 
   const tabs: { id: Device; label: string; icon: typeof Laptop }[] = [
@@ -144,7 +145,7 @@ export default function ImpressoraPage() {
     <div className="space-y-6 max-w-3xl">
       <div className="print:hidden">
         <h1 className="page-title">Impressora e recibos</h1>
-        <p className="text-gray-600 mt-1">Configure uma vez e os recibos saem certinhos, na mão ou automaticamente a cada pedido.</p>
+        <p className="page-subtitle">Configure uma vez e os recibos saem certinhos, na mão ou automaticamente a cada pedido.</p>
       </div>
 
       {/* Resumo e teste */}

@@ -56,8 +56,8 @@ tem contraste).
 
 Todas gratuitas (licença OFL), no Google Fonts:
 
-- **Títulos:** [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque), ExtraBold (800), espaçamento −2,5%.
-- **Texto:** [Figtree](https://fonts.google.com/specimen/Figtree), 400 a 700.
+- **Títulos e números de destaque:** [Alan Sans](https://fonts.google.com/specimen/Alan+Sans), Bold/ExtraBold (700–800), servida localmente em `app/fonts`.
+- **Texto (parágrafos, botões, menus, formulários):** [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans), 400 a 700.
 - **Números de pedido e valores:** [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono), 500/700.
 - **Anotações (uso raro, tom de bilhete):** [Caveat](https://fonts.google.com/specimen/Caveat).
 

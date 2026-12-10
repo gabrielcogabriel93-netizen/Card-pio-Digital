@@ -1,5 +1,6 @@
 'use client'
 
+import { PageSkeleton } from '@/components/PageLoading'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { logError } from '@/lib/logger'
@@ -105,14 +106,14 @@ export default function DivulgarPage() {
     }
   }
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-500" /></div>
+  if (loading) return <PageSkeleton />
   if (!store) return null
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="page-title">Divulgar minha loja</h1>
-        <p className="text-gray-600 mt-1">Carrosséis prontos com o que está acontecendo na sua loja para postar no Instagram em poucos toques, a sugestão do dia e artes com a sua marca e o QR Code do cardápio.</p>
+        <p className="page-subtitle">Carrosséis prontos com o que está acontecendo na sua loja para postar no Instagram em poucos toques, a sugestão do dia e artes com a sua marca e o QR Code do cardápio.</p>
       </div>
 
       <CarouselStudio store={store} url={url} />

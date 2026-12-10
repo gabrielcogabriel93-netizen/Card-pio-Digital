@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { BrandLockup } from '@/components/Logo'
+import { ThemeSwitcher } from '@/components/ThemeProvider'
 import { createClient } from '@/lib/supabase/client'
 import { logError } from '@/lib/logger'
 import { Loader2, LogOut } from 'lucide-react'
@@ -56,19 +57,22 @@ export default function DivulgadorDashboardLayout({ children }: { children: Reac
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-gray-200 pt-safe">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <Link href="/divulgador/dashboard" className="flex items-center gap-2">
             <BrandLockup size={28} textClassName="text-xl text-ink" />
-            <span className="text-gray-400 text-sm">· divulgador</span>
+            <span className="hidden text-gray-500 text-sm sm:inline">· divulgador</span>
           </Link>
-          <button onClick={handleLogout} className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1.5">
-            <LogOut size={16} />
-            Sair
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeSwitcher className="w-auto [&>button>span]:sr-only [&>button]:min-h-[36px] [&>button]:px-2.5" />
+            <button onClick={handleLogout} className="btn-ghost text-sm px-3">
+              <LogOut size={16} aria-hidden="true" />
+              Sair
+            </button>
+          </div>
         </div>
       </header>
-      <main className="max-w-4xl mx-auto px-4 py-8">{children}</main>
+      <main className="max-w-4xl mx-auto px-4 py-6 sm:py-8 pb-[calc(2rem+env(safe-area-inset-bottom))]">{children}</main>
     </div>
   )
 }

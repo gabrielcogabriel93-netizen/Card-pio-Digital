@@ -3,7 +3,8 @@ import { createPublicClient } from '@/lib/supabase/public'
 import type { Category, PublicProduct, PublicCombo } from '@/types'
 import PublicMenuClient from './PublicMenuClient'
 import { getBaseUrl } from '@/lib/baseUrl'
-import { getPublicEstablishment } from '@/lib/storePublicData'
+import { getPublicEstablishment, resolveRenamedSlug } from '@/lib/storePublicData'
+import { redirect } from 'next/navigation'
 import { publicStoreUrl } from '@/lib/domains'
 import { Store } from 'lucide-react'
 import { storeColor } from '@/lib/brand'
@@ -93,6 +94,9 @@ export default async function PublicMenuPage({ params }: { params: { slug: strin
   const establishment = await getPublicEstablishment(params.slug)
 
   if (!establishment) {
+    // A loja trocou o link: o antigo leva para o novo.
+    const renamed = await resolveRenamedSlug(params.slug)
+    if (renamed) redirect(`/loja/${renamed}`)
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
         <div className="text-center">
