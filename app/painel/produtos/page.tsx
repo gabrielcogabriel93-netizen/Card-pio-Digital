@@ -13,6 +13,7 @@ import { FeatureGateInline } from '@/components/FeatureGate'
 import { useSubscription } from '@/contexts/SubscriptionContext'
 import { Plus, Search, Edit2, Trash2, ChevronDown, ChevronUp, X, GripVertical, Loader2, ToggleLeft, ToggleRight, Layers, Copy, Pencil } from 'lucide-react'
 import { toast, confirmDialog } from '@/components/Feedback'
+import { cardFeeRuleText, unitCardFee, type CardFeeRule } from '@/lib/cardFee'
 
 type GroupWithOptions = VariationGroup & { options: VariationOption[] }
 
@@ -41,7 +42,10 @@ export default function ProdutosPage() {
     promo_price: '',
     promo_until: '',
     cost_price: '',
+    card_fee_custom: false,
+    card_fee: '',
   })
+  const [cardRule, setCardRule] = useState<CardFeeRule | null>(null)
 
   // Variações
   const [variationGroups, setVariationGroups] = useState<GroupWithOptions[]>([])
@@ -70,13 +74,14 @@ export default function ProdutosPage() {
 
       const { data: est, error: estError } = await supabase
         .from('establishments')
-        .select('id')
+        .select('*')
         .eq('owner_id', user.id)
         .single()
 
       if (estError) logError('painel:produtos', 'erro ao buscar estabelecimento', estError)
       if (!est) return
       setEstablishmentId(est.id)
+      setCardRule(est as CardFeeRule)
 
       // Carregar categorias
       const { data: cats, error: catsError } = await supabase
@@ -121,6 +126,8 @@ export default function ProdutosPage() {
       promo_price: '',
       promo_until: '',
       cost_price: '',
+      card_fee_custom: false,
+      card_fee: '',
     })
     setVariationGroups([])
     setShowModal(true)
@@ -141,6 +148,8 @@ export default function ProdutosPage() {
       promo_price: product.promo_price != null ? String(product.promo_price) : '',
       promo_until: product.promo_until ? product.promo_until.slice(0, 10) : '',
       cost_price: product.cost_price != null ? String(product.cost_price) : '',
+      card_fee_custom: product.card_fee != null,
+      card_fee: product.card_fee != null ? String(product.card_fee) : '',
     })
     setShowModal(true)
     loadVariations(product.id)
@@ -423,16 +432,18 @@ export default function ProdutosPage() {
         promo_price: formData.promo_price ? parseFloat(formData.promo_price) : null,
         promo_until: formData.promo_price && formData.promo_until ? new Date(`${formData.promo_until}T23:59:59`).toISOString() : null,
         cost_price: formData.cost_price ? parseFloat(formData.cost_price) : null,
+        // Acréscimo no cartão deste produto (migration 069); vazio = regra geral.
+        card_fee: formData.card_fee_custom ? Math.max(0, parseFloat(formData.card_fee.replace(',', '.')) || 0) : null,
       }
       if (productData.promo_price != null && productData.promo_price >= productData.price) {
         toast.error('O preço da oferta precisa ser menor que o preço normal.')
         return
       }
       const withoutNew = (d: typeof productData) => {
-        const { promo_price: _a, promo_until: _b, cost_price: _c, ...rest } = d
+        const { promo_price: _a, promo_until: _b, cost_price: _c, card_fee: _d, ...rest } = d
         return rest
       }
-      const missingColumns = (e: { message?: string } | null) => !!e && /promo_price|promo_until|cost_price/.test(e.message || '')
+      const missingColumns = (e: { message?: string } | null) => !!e && /promo_price|promo_until|cost_price|card_fee/.test(e.message || '')
 
       if (editingProduct) {
         let { error } = await supabase.from('products').update(productData).eq('id', editingProduct.id)
@@ -922,6 +933,45 @@ export default function ProdutosPage() {
                   Com oferta, o cliente vê o preço riscado e o novo preço; sem data, vale até você tirar.
                   {formData.cost_price && formData.price && Number(formData.price) > 0 ? ` Margem: ${Math.round((1 - Number(formData.cost_price) / Number(formData.promo_price || formData.price)) * 100)}% por unidade.` : ' O custo (ingredientes + embalagem) ajuda nas Sugestões de promoções a calcular o lucro.'}
                 </p>
+              </div>
+
+              <div className="rounded-lg border border-gray-200 p-3 space-y-2">
+                <p className="text-sm font-medium text-gray-700">Preço no cartão <span className="text-xs font-normal text-gray-500">(crédito/débito)</span></p>
+                {(() => {
+                  const base = Number(formData.promo_price || formData.price) || 0
+                  const ruleText = cardFeeRuleText(cardRule)
+                  const own = formData.card_fee_custom ? (parseFloat(formData.card_fee.replace(',', '.')) || 0) : null
+                  const fee = unitCardFee(cardRule, base, own)
+                  return (
+                    <>
+                      <label className="flex items-start gap-2 text-sm text-gray-800">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 rounded border-gray-300 text-primary-600"
+                          checked={formData.card_fee_custom}
+                          onChange={(e) => setFormData({ ...formData, card_fee_custom: e.target.checked })}
+                        />
+                        <span>
+                          Acréscimo diferente para este produto
+                          <span className="block text-xs text-gray-500">
+                            {ruleText ? `Desmarcado, segue a regra geral: ${ruleText}.` : 'Desmarcado, segue a regra geral de Configurações (hoje: sem acréscimo).'}
+                          </span>
+                        </span>
+                      </label>
+                      {formData.card_fee_custom && (
+                        <label className="block text-xs text-gray-600 max-w-[200px]">
+                          Quanto a mais no cartão (R$)
+                          <input type="number" step="0.01" min="0" className="input-field mt-1" value={formData.card_fee} onChange={(e) => setFormData({ ...formData, card_fee: e.target.value })} placeholder="Ex: 1,00 (0 = sem acréscimo)" />
+                        </label>
+                      )}
+                      {base > 0 && (
+                        <p className="text-xs text-gray-500">
+                          {fee > 0 ? `No cartão este produto sai por ${formatCurrency(base + fee)} (${formatCurrency(fee)} a mais por unidade).` : 'No cartão este produto sai pelo mesmo preço.'}
+                        </p>
+                      )}
+                    </>
+                  )
+                })()}
               </div>
 
               {hasCompletoAccess ? (

@@ -19,6 +19,8 @@ import { FeatureGate } from '@/components/FeatureGate'
 import { toast } from '@/components/Feedback'
 import { useSubscription } from '@/contexts/SubscriptionContext'
 import { Search, Plus, Minus, Trash2, ShoppingCart, X, Loader2, CheckCircle, AlertCircle, Layers, ChefHat, Bike, Store, MessageCircle } from 'lucide-react'
+import { orderCardFee } from '@/lib/cardFee'
+import { useCardFeeRule } from '@/lib/useCardFeeRule'
 
 // Valor de filterCategory reservado pra mostrar a lista de combos em vez
 // de produtos -- não colide com nenhum id real de categoria (UUID).
@@ -282,6 +284,17 @@ export default function BalcaoPage() {
   const deliveryFee = isDelivery ? deliveryFeeOf(delivery, feeRules, cartSubtotal) : 0
   const saleTotal = Math.round((cartSubtotal - discountValue + deliveryFee) * 100) / 100
   const splitting = splitRows.length > 1
+  // Acréscimo no cartão (migration 069): soma quando a venda é no crédito/débito
+  // (pagamento dividido não recebe). A divisão é feita sobre saleTotal.
+  const cardData = useCardFeeRule(establishmentId)
+  const cardFee = orderCardFee(
+    cardData.rule,
+    cart.map((it) => ({ product_id: it.product.id, combo_id: it.combo?.combo_id ?? null, unit_price: it.unit_price, quantity: it.quantity })),
+    paymentMethod,
+    cardData.productFees,
+    splitting
+  )
+  const chargeTotal = Math.round((saleTotal + cardFee) * 100) / 100
   const cashValue = Number(cashReceived.replace(',', '.')) || 0
   const changeDue = !splitting && paymentMethod === 'dinheiro' && cashValue > 0 ? Math.round((cashValue - saleTotal) * 100) / 100 : null
   // Entrega precisa de nome, telefone e endereço; balcão segue opcional.
@@ -306,7 +319,7 @@ export default function BalcaoPage() {
     log('painel:balcao', 'finalizando venda...', { itens: cart.length, paymentMethod })
 
     try {
-      const total = saleTotal
+      const total = chargeTotal
       const supabase = createClient()
       // Pedido, baixa de estoque (com trava) e financeiro numa transação
       // só no banco (balcao_sale, migration 045): se o estoque acabou no
@@ -675,9 +688,12 @@ export default function BalcaoPage() {
                 {isDelivery && (
                   <div className="flex justify-between text-sm text-gray-600"><span>Entrega</span><span>{formatCurrency(deliveryFee)}</span></div>
                 )}
+                {cardFee > 0 && (
+                  <div className="flex justify-between text-sm text-gray-600"><span>Acréscimo do cartão</span><span>+{formatCurrency(cardFee)}</span></div>
+                )}
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span className="text-primary-600">{formatCurrency(saleTotal)}</span>
+                  <span className="text-primary-600">{formatCurrency(chargeTotal)}</span>
                 </div>
               </div>
 

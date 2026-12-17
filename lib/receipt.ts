@@ -89,6 +89,7 @@ export function buildReceiptText(order: Order, opts: ReceiptOptions): string {
   out.push(line('Subtotal', money(order.subtotal), cols))
   if (order.discount && order.discount > 0) out.push(line(`Desconto${order.coupon_code ? ` ${order.coupon_code}` : ''}`, `-${money(order.discount)}`, cols))
   if (order.order_type === 'delivery') out.push(line('Entrega', money(order.shipping_fee || 0), cols))
+  if (Number(order.card_fee) > 0) out.push(line('Acrescimo cartao', money(Number(order.card_fee)), cols))
   out.push(line('TOTAL', `R$ ${money(order.total)}`, cols))
   if (order.payment_method) {
     let pay = `Pagamento: ${paymentMethodLabel(order.payment_method)}`

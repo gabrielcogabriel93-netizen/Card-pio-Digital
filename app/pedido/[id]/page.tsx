@@ -27,6 +27,7 @@ interface OrderStatusData {
   shipping_fee: number
   shipping_fee_to_confirm?: boolean | null
   discount: number
+  card_fee?: number | null
   total: number
   order_type: 'delivery' | 'pickup' | 'mesa'
   delivery_address: DeliveryAddress | null
@@ -359,6 +360,9 @@ export default function OrderTrackingPage({ params }: { params: { id: string } }
             )}
             {order.order_type === 'delivery' && (
               <div className="flex justify-between text-gray-600"><span>Entrega</span><span className="tabular-nums">{order.shipping_fee_to_confirm ? 'A loja vai informar' : order.shipping_fee > 0 ? formatBRL(order.shipping_fee) : 'Grátis'}</span></div>
+            )}
+            {Number(order.card_fee) > 0 && (
+              <div className="flex justify-between text-gray-600"><span>Acréscimo do cartão</span><span className="tabular-nums">+{formatBRL(Number(order.card_fee))}</span></div>
             )}
             <div className="flex justify-between font-bold pt-1"><span>{order.shipping_fee_to_confirm ? 'Total sem a entrega' : 'Total'}</span><span className="tabular-nums">{formatBRL(order.total)}</span></div>
             {order.payment_method && (

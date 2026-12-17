@@ -748,6 +748,9 @@ export default function PedidosPage() {
                 {selectedOrder.order_type === 'delivery' && (
                   <div className="flex justify-between"><span className="text-gray-600">Entrega</span><span className="tabular-nums">{selectedOrder.status === 'pending' && feeToConfirm(selectedOrder) ? 'A combinar' : formatBRL(Number(selectedOrder.shipping_fee || 0))}</span></div>
                 )}
+                {Number(selectedOrder.card_fee) > 0 && (
+                  <div className="flex justify-between"><span className="text-gray-600">Acréscimo do cartão</span><span className="tabular-nums">+{formatBRL(Number(selectedOrder.card_fee))}</span></div>
+                )}
                 {selectedOrder.payment_method && (
                   <div className="flex justify-between">
                     <span className="text-gray-600 flex items-center gap-1"><Wallet size={13} /> Pagamento</span>

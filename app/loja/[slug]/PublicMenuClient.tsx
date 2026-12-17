@@ -16,7 +16,8 @@ import { generateColorShades, themeShadesToCssVars } from '@/lib/theme'
 import { lookupCep, formatCep } from '@/lib/cep'
 import { PAYMENT_METHODS, MERCADOPAGO_MIN_ORDER_TOTAL, paymentMethodLabel } from '@/lib/paymentMethods'
 import { generatePixPayload } from '@/lib/pix'
-import { formatBRL } from '@/lib/money'
+import { formatBRL, roundCents } from '@/lib/money'
+import { isCardMethod, orderCardFee } from '@/lib/cardFee'
 import { computeCartTotals, type DiscountSource } from '@/lib/cartTotals'
 import { buildOrderItemsPayload, cartItemKey, type OrderItemPayload } from '@/lib/orderPayload'
 import {
@@ -685,13 +686,29 @@ export default function PublicMenuClient({
     : appliedReward
       ? { kind: 'loyalty', benefitType: appliedReward.benefitType, value: appliedReward.benefitValue }
       : null
-  const totals = computeCartTotals({
+  const baseTotals = computeCartTotals({
     subtotal: cartSubtotal,
     orderType: isTableMode ? 'mesa' : orderType,
     deliveryFee: baseDeliveryFee,
     freeShippingThreshold: establishment.free_shipping_threshold,
     discount: discountSource,
   })
+  // Acréscimo no cartão (migration 069): mesma conta do servidor.
+  const productCardFees = useMemo(
+    () => Object.fromEntries(products.filter((p) => p.card_fee != null).map((p) => [p.id, Number(p.card_fee)])),
+    [products]
+  )
+  const cardFeeFor = (method: string) =>
+    isTableMode
+      ? 0
+      : orderCardFee(
+          establishment,
+          cart.map((l) => ({ product_id: l.product.id, combo_id: l.combo?.combo_id ?? null, unit_price: l.unit_price, quantity: l.quantity })),
+          method,
+          productCardFees
+        )
+  const cardFee = cardFeeFor(paymentMethod)
+  const totals = { ...baseTotals, cardFee, total: roundCents(baseTotals.total + cardFee) }
   const minOrder = Number(establishment.min_order_value) || 0
   const belowMinOrder = !isTableMode && minOrder > 0 && cartSubtotal < minOrder
 
@@ -1469,7 +1486,12 @@ export default function PublicMenuClient({
                     {visiblePaymentMethods.map((p) => (
                       <label key={p.value} className={`flex items-center gap-2 p-3 rounded-xl border-2 text-sm cursor-pointer ${paymentMethod === p.value ? 'border-primary-500 bg-primary-50 text-primary-800 font-semibold' : 'border-gray-200 text-gray-700'}`}>
                         <input type="radio" name="payment" value={p.value} checked={paymentMethod === p.value} onChange={() => setPaymentMethod(p.value)} className="sr-only" />
-                        {p.value === 'mercadopago_pix' ? 'Pix (confirmação na hora)' : p.value === 'outro' ? 'Outro (combinar)' : p.label}
+                        <span className="min-w-0">
+                          {p.value === 'mercadopago_pix' ? 'Pix (confirmação na hora)' : p.value === 'outro' ? 'Outro (combinar)' : p.label}
+                          {isCardMethod(p.value) && cardFeeFor(p.value) > 0 && (
+                            <span className="block text-xs font-normal text-gray-500">+ {formatBRL(cardFeeFor(p.value))} no cartão</span>
+                          )}
+                        </span>
                       </label>
                     ))}
                   </div>
@@ -1725,7 +1747,7 @@ export default function PublicMenuClient({
   )
 }
 
-function TotalsRows({ totals, isDelivery, discountLabel, pendingLabel }: { totals: ReturnType<typeof computeCartTotals>; isDelivery: boolean; discountLabel?: string; pendingLabel: string }) {
+function TotalsRows({ totals, isDelivery, discountLabel, pendingLabel }: { totals: ReturnType<typeof computeCartTotals> & { cardFee?: number }; isDelivery: boolean; discountLabel?: string; pendingLabel: string }) {
   const pending = isDelivery && totals.deliveryPending
   return (
     <div className="space-y-1 text-sm">
@@ -1738,6 +1760,9 @@ function TotalsRows({ totals, isDelivery, discountLabel, pendingLabel }: { total
           <span>Entrega</span>
           <span className="tabular-nums">{pending ? pendingLabel : totals.deliveryFee > 0 ? formatBRL(totals.deliveryFee) : <span className="text-green-700">Grátis</span>}</span>
         </div>
+      )}
+      {(totals.cardFee || 0) > 0 && (
+        <div className="flex justify-between text-gray-600"><span>Acréscimo do cartão</span><span className="tabular-nums">+{formatBRL(totals.cardFee || 0)}</span></div>
       )}
       <div className="flex justify-between font-bold text-base text-gray-900 pt-1"><span>{pending ? 'Total sem a entrega' : 'Total'}</span><span className="tabular-nums">{formatBRL(totals.total)}</span></div>
       {pending && pendingLabel === 'A combinar' && <p className="text-xs text-gray-500">A loja informa a taxa de entrega ao confirmar o pedido.</p>}

@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { formatBRL } from '@/lib/money'
+import { orderCardFee } from '@/lib/cardFee'
+import { useCardFeeRule } from '@/lib/useCardFeeRule'
 import { logError } from '@/lib/logger'
 import { toast } from '@/components/Feedback'
 import { useEscapeKey } from '@/lib/useEscapeKey'
@@ -44,6 +46,7 @@ export function OrderEditPanel({ order, onClose, onSaved }: Props) {
   const initialForm = useMemo(() => formOf(order), [order])
   const [form, setForm] = useState<DeliveryForm>(initialForm)
   const rules = useFeeRules(isDelivery ? order.establishment_id : '')
+  const cardData = useCardFeeRule(order.establishment_id)
   const [saving, setSaving] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
 
@@ -82,7 +85,18 @@ export function OrderEditPanel({ order, onClose, onSaved }: Props) {
     return Math.min(oldDiscount, subtotal)
   })()
   const fee = isDelivery ? deliveryFeeOf(form, rules, subtotal) : 0
-  const total = Math.max(0, Math.round((subtotal - discount + fee) * 100) / 100)
+  // Acréscimo no cartão recalculado sobre os itens novos (igual ao servidor).
+  const cardFee = orderCardFee(
+    cardData.rule,
+    rows.map((r) => {
+      const src = r.kind === 'keep' ? order.items[r.index] : r.item
+      return { product_id: src?.product_id, combo_id: src?.combo_id ?? null, unit_price: rowUnit(r, order.items), quantity: r.quantity }
+    }),
+    order.payment_method,
+    cardData.productFees,
+    !!order.payment_splits?.length
+  )
+  const total = Math.max(0, Math.round((subtotal - discount + fee + cardFee) * 100) / 100)
   const addressChanged = isDelivery && !sameAddress(form, initialForm)
   const feeChanged = isDelivery && Math.abs(fee - Number(order.shipping_fee || 0)) > 0.004
   const notesChanged = notes.trim() !== (order.notes || '').trim()
@@ -260,6 +274,7 @@ export function OrderEditPanel({ order, onClose, onSaved }: Props) {
             <div className="flex justify-between"><span className="text-gray-600">Subtotal</span><span className="tabular-nums">{formatBRL(subtotal)}</span></div>
             {discount > 0 && <div className="flex justify-between text-green-700"><span>Desconto</span><span className="tabular-nums">-{formatBRL(discount)}</span></div>}
             {isDelivery && <div className="flex justify-between"><span className="text-gray-600">Entrega</span><span className="tabular-nums">{formatBRL(fee)}</span></div>}
+            {cardFee > 0 && <div className="flex justify-between"><span className="text-gray-600">Acréscimo do cartão</span><span className="tabular-nums">+{formatBRL(cardFee)}</span></div>}
             <div className="flex justify-between font-bold text-base pt-1"><span>Novo total</span><span className="tabular-nums">{formatBRL(total)}</span></div>
             {totalDiff !== 0 && (
               <p className={`text-xs text-right ${totalDiff > 0 ? 'text-amber-700' : 'text-green-700'}`}>

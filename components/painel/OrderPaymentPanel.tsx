@@ -4,7 +4,9 @@
 // (migration 065), para o caixa bater no fechamento.
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { formatBRL } from '@/lib/money'
+import { formatBRL, roundCents } from '@/lib/money'
+import { orderCardFee } from '@/lib/cardFee'
+import { useCardFeeRule } from '@/lib/useCardFeeRule'
 import { paymentMethodLabel } from '@/lib/paymentMethods'
 import { toast } from '@/components/Feedback'
 import { PaymentSplitEditor, splitsPayload, splitsTotal, type SplitRow } from './PaymentSplitEditor'
@@ -23,7 +25,15 @@ export function OrderPaymentPanel({ order, onUpdated }: { order: Order & { payme
   const [method, setMethod] = useState(order.payment_method || '')
   const [rows, setRows] = useState<SplitRow[]>([])
   const [busy, setBusy] = useState(false)
+  const cardData = useCardFeeRule(editing ? order.establishment_id : null)
   if (order.payment_method === 'mercadopago_pix' || order.status === 'cancelled') return null
+
+  // Sem o acréscimo do cartão: é sobre este valor que a divisão é feita
+  // e o acréscimo é recalculado para a forma escolhida (migration 069).
+  const base = roundCents(Number(order.total) - Number(order.card_fee || 0))
+  const isSplit = rows.length > 1
+  const newCardFee = orderCardFee(cardData.rule, order.items, method, cardData.productFees, isSplit)
+  const newTotal = roundCents(base + newCardFee)
 
   const start = () => {
     setMethod(order.payment_method || '')
@@ -33,7 +43,7 @@ export function OrderPaymentPanel({ order, onUpdated }: { order: Order & { payme
 
   const save = async () => {
     const splits = splitsPayload(rows)
-    if (splits && Math.abs(splitsTotal(rows) - Number(order.total)) > 0.009) return toast.error(`As partes precisam somar ${formatBRL(Number(order.total))}.`)
+    if (splits && Math.abs(splitsTotal(rows) - base) > 0.009) return toast.error(`As partes precisam somar ${formatBRL(base)}.`)
     if (!splits && !method) return toast.error('Escolha a forma de pagamento.')
     setBusy(true)
     const { data, error } = await createClient().rpc('set_order_payment', { p_order_id: order.id, p_method: method || null, p_splits: splits })
@@ -53,8 +63,13 @@ export function OrderPaymentPanel({ order, onUpdated }: { order: Order & { payme
   }
   return (
     <div className="rounded-xl border border-gray-200 p-3 space-y-3">
-      <p className="text-sm font-semibold text-gray-800">Como o cliente pagou {formatBRL(Number(order.total))}?</p>
-      <PaymentSplitEditor total={Number(order.total)} method={method} onMethod={setMethod} rows={rows} onRows={setRows} idPrefix={`pay-${order.id.slice(0, 6)}`} />
+      <p className="text-sm font-semibold text-gray-800">Como o cliente pagou?</p>
+      <PaymentSplitEditor total={base} method={method} onMethod={setMethod} rows={rows} onRows={setRows} idPrefix={`pay-${order.id.slice(0, 6)}`} />
+      <p className="text-sm text-gray-700">
+        Total: <strong className="tabular-nums">{formatBRL(newTotal)}</strong>
+        {newCardFee > 0 && <span className="text-gray-500"> (com {formatBRL(newCardFee)} de acréscimo do cartão)</span>}
+        {!isSplit && newCardFee === 0 && Number(order.card_fee) > 0 && <span className="text-gray-500"> (sem o acréscimo do cartão)</span>}
+      </p>
       <div className="flex justify-end gap-2">
         <button type="button" onClick={() => setEditing(false)} className="btn-secondary text-sm py-1.5">Cancelar</button>
         <button type="button" onClick={save} disabled={busy} className="btn-primary text-sm py-1.5">Salvar</button>

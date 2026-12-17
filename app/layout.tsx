@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next'
-import { Instrument_Sans, JetBrains_Mono, Caveat } from 'next/font/google'
 import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
@@ -21,9 +20,17 @@ const display = localFont({
   weight: '300 900',
   fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
 })
-const body = Instrument_Sans({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap', weight: ['500', '700'] })
-const hand = Caveat({ subsets: ['latin'], variable: '--font-hand', display: 'swap', weight: ['600', '700'] })
+// Fontes no próprio projeto (OFL, baixadas do Google Fonts): o build não
+// depende do download do Google, que às vezes falha e derruba o deploy.
+const body = localFont({
+  src: './fonts/InstrumentSans-latin.woff2',
+  variable: '--font-body',
+  display: 'swap',
+  weight: '400 700',
+  fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
+})
+const mono = localFont({ src: './fonts/JetBrainsMono-latin.woff2', variable: '--font-mono', display: 'swap', weight: '500 700', fallback: ['ui-monospace', 'monospace'] })
+const hand = localFont({ src: './fonts/Caveat-latin.woff2', variable: '--font-hand', display: 'swap', weight: '600 700', fallback: ['cursive'] })
 
 export const metadata: Metadata = {
   title: {

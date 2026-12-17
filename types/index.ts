@@ -42,6 +42,11 @@ export interface Establishment {
   // Entrega grátis marcada pelo lojista (migration 055). Taxa 0 sem isso
   // é "a combinar", nunca grátis.
   free_delivery?: boolean
+  // Acréscimo no cartão (migration 069): regra geral da loja.
+  card_fee_mode?: 'off' | 'fixed' | 'percent'
+  card_fee_value?: number
+  card_fee_credit?: boolean
+  card_fee_debit?: boolean
   offers_delivery?: boolean
   offers_pickup?: boolean
   use_neighborhood_delivery_fee?: boolean
@@ -141,6 +146,8 @@ export interface Product {
   promo_price?: number | null
   promo_until?: string | null
   cost_price?: number | null
+  // Acréscimo no cartão só deste produto, em R$ por unidade (migration 069); null = regra geral.
+  card_fee?: number | null
   // Dias em que o prato sai (0 = domingo); vazio = todos (migration 060).
   available_weekdays?: number[] | null
   // Prato em 3D / realidade aumentada (migration 061): .glb e, opcional, .usdz do iPhone.
@@ -173,6 +180,8 @@ export interface PublicProduct {
   available_weekdays?: number[] | null
   model_3d_url?: string | null
   model_3d_ios_url?: string | null
+  // Acréscimo no cartão só deste produto (migration 069); null = regra geral.
+  card_fee?: number | null
 }
 
 // Grupo de Variação
@@ -520,6 +529,8 @@ export interface Order {
   change_for?: number | null
   // Pagamento dividido (065) e edição pela loja (066).
   payment_splits?: { method: string; amount: number }[] | null
+  // Acréscimo cobrado por pagar no cartão (migration 069), já dentro do total.
+  card_fee?: number | null
   edited_at?: string | null
   edit_count?: number
   discount_source?: 'coupon' | 'loyalty' | 'birthday' | 'manual' | null

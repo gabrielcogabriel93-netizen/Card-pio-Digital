@@ -17,6 +17,7 @@ import { useSubscription } from '@/contexts/SubscriptionContext'
 import type { Establishment, BusinessType, BillingMode, OrderAutomationMode } from '@/types'
 import { Save, Loader2, Copy, Share2, Clock, ChefHat, Package, Layers, Bike, Store as StoreIcon, CheckCircle2, QrCode, Zap, Unlink, Hand, Bot, Gift } from 'lucide-react'
 import { DEFAULT_STORE_COLOR, storeColor } from '@/lib/brand'
+import CardFeeSettings, { EMPTY_CARD_FEE, cardFeeFormError, cardFeeFormFrom, cardFeeUpdate, type CardFeeForm } from '@/components/painel/CardFeeSettings'
 
 const BUSINESS_TYPES: { value: BusinessType; title: string; description: string; icon: any }[] = [
   { value: 'preparo', title: 'Tem preparo', description: 'Comida, lanches, bebidas montadas na hora.', icon: ChefHat },
@@ -69,6 +70,7 @@ export default function ConfiguracoesPage() {
     google_review_url: '',
     hide_platform_badge: false,
   })
+  const [cardFee, setCardFee] = useState<CardFeeForm>(EMPTY_CARD_FEE)
   const [mpStatus, setMpStatus] = useState<{ connected: boolean; email: string | null } | null>(null)
   const [mpStatusLoading, setMpStatusLoading] = useState(true)
   const [mpActionLoading, setMpActionLoading] = useState(false)
@@ -204,6 +206,7 @@ export default function ConfiguracoesPage() {
           hide_platform_badge: !!data.hide_platform_badge,
         })
         setPausedUntil(data.paused_until || null)
+        setCardFee(cardFeeFormFrom(data))
         if (data.opening_hours) {
           setOpeningHours(data.opening_hours as Record<string, { open: string; close: string }>)
         }
@@ -234,6 +237,11 @@ export default function ConfiguracoesPage() {
       const deliveryFee = parseFloat(formData.delivery_fee.replace(',', '.')) || 0
       if (formData.offers_delivery && formData.delivery_fee_mode === 'cobrar' && deliveryFee <= 0) {
         toast.error('Informe o valor da taxa de entrega, ou escolha "Entrega grátis" ou "A combinar".')
+        return
+      }
+      const cardFeeError = cardFeeFormError(cardFee)
+      if (cardFeeError) {
+        toast.error(cardFeeError)
         return
       }
       const update = {
@@ -270,6 +278,7 @@ export default function ConfiguracoesPage() {
           min_order_value: formData.min_order_value ? parseFloat(formData.min_order_value.replace(',', '.')) : null,
           google_review_url: formData.google_review_url.trim() || null,
           hide_platform_badge: formData.hide_platform_badge,
+          ...cardFeeUpdate(cardFee),
       }
       let { error } = await supabase.from('establishments').update(update).eq('owner_id', user.id)
       // Banco ainda sem a migration 055: salva o resto e avisa.
@@ -277,6 +286,12 @@ export default function ConfiguracoesPage() {
         const { free_delivery: _skip, ...rest } = update
         ;({ error } = await supabase.from('establishments').update(rest).eq('owner_id', user.id))
         if (!error && formData.delivery_fee_mode === 'gratis') toast('A opção "Entrega grátis" fica disponível após a atualização do banco.')
+      }
+      // Banco ainda sem a migration 069 (acréscimo no cartão): salva o resto e avisa.
+      if (error && /card_fee/.test(error.message || '')) {
+        const { card_fee_mode: _m, card_fee_value: _v, card_fee_credit: _c, card_fee_debit: _d, ...rest } = update
+        ;({ error } = await supabase.from('establishments').update(rest).eq('owner_id', user.id))
+        if (!error && cardFee.card_fee_mode !== 'off') toast('O acréscimo no cartão fica disponível após a atualização do banco.')
       }
 
       if (error) throw error
@@ -901,6 +916,8 @@ export default function ConfiguracoesPage() {
             </p>
           </div>
         </div>
+
+        <CardFeeSettings value={cardFee} onChange={setCardFee} />
 
         {/* Pagamento automático (Mercado Pago) */}
         <div className="card">
