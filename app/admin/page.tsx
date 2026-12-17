@@ -21,6 +21,7 @@ import {
 import { toast, confirmDialog } from '@/components/Feedback'
 import { OfferSettings } from '@/components/admin/OfferSettings'
 import { ManualSubscriptionModal } from '@/components/admin/ManualSubscriptionModal'
+import { MarketplaceMetrics } from '@/components/admin/MarketplaceMetrics'
 
 interface EstablishmentRow {
   id: string
@@ -249,6 +250,9 @@ export default function AdminPage() {
           Divulgadores
         </Link>
       </div>
+
+      {/* Fregueses das lojas: pedidos, recompra e retenção (migration 071) */}
+      <MarketplaceMetrics />
 
       {/* Teste grátis do site e campanhas com link (migration 059) */}
       <OfferSettings />
