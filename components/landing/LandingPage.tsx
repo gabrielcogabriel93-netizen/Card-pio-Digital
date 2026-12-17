@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import {
   Menu, X, Smartphone, ShoppingCart, LineChart, Package, Store, Pizza, ChevronRight, ChevronDown,
   CheckCircle, Palette, Bike, ClipboardList, Sparkles, Gift, Tag, Zap, Instagram, MessageCircle, Wallet, QrCode,
-  PlayCircle, ArrowRight, Sandwich, Cake, UtensilsCrossed, Truck, Send, RotateCcw, UserX, Layers,
+  PlayCircle, ArrowRight, Heart, Repeat, Share2, Sandwich, Cake, UtensilsCrossed, Truck, Send, RotateCcw, UserX, Layers,
   Box, CalendarDays, BadgePercent, GalleryHorizontalEnd, Printer, MapPin, Bell, Megaphone, DollarSign, Globe,
 } from 'lucide-react'
 import { BrandLockup } from '@/components/Logo'
@@ -16,6 +16,7 @@ import { BRAND } from '@/lib/brand'
 import { TrackVisit } from '@/components/TrackVisit'
 import { hasTrial, daysText, startLabel, offerBadge, offerFinePrint, discountText, type SignupOffer } from '@/lib/offer'
 import { COMPLETO_MONTHLY_PRICE, ESSENCIAL_FEATURES, COMPLETO_FEATURES, ANNUAL_MONTHS_PAID } from '@/lib/plans'
+import { MotionRoot, Reveal, Stagger, StaggerItem, CountUp, Scribble, FloatNote, motion } from '@/components/landing/Motion'
 
 const brl = (n: number) => `R$ ${n.toFixed(2).replace('.', ',')}`
 
@@ -126,6 +127,20 @@ const CATEGORIES = [
   { icon: <Store className="w-7 h-7" />, title: 'Pequenos negócios' },
 ]
 
+// O ciclo do freguês: o que o Freguês faz em cada etapa da venda.
+const CYCLE = [
+  { icon: <Share2 className="w-5 h-5" />, step: 'Atrai', title: 'Seu cardápio vira post', desc: 'Artes prontas pro story e pro feed, link na bio, QR na mesa e banner de oferta. Quem vê, já pede.' },
+  { icon: <Zap className="w-5 h-5" />, step: 'Converte', title: 'Pedido em 3 toques', desc: 'Sem cadastro, sem baixar app. Pix na hora e o pedido cai no painel com campainha.' },
+  { icon: <Heart className="w-5 h-5" />, step: 'Fideliza', title: 'Pontos que dão vontade de voltar', desc: 'Fidelidade, cupom de volta e o app com a sua marca na tela do celular do cliente.' },
+  { icon: <Repeat className="w-5 h-5" />, step: 'Traz de volta', title: 'Quem sumiu, volta', desc: 'Push de oferta, aviso de loja aberta, aniversário e lista de quem não pede há dias.' },
+]
+
+const MICRO = [
+  'Cupom de volta', 'Fidelidade', 'Push com a sua marca', 'Artes pro Instagram', 'Cardápio do dia', 'Carrinho abandonado',
+  'Promoções sugeridas', 'Aniversariantes', 'QR na mesa', 'Pix automático', 'Taxa por bairro', 'Banner de oferta',
+  'Clientes inativos', 'Comanda impressa', 'Combo e meio a meio', 'Prato em 3D',
+]
+
 // Mockup ilustrativo: o aviso de pedido novo no celular do lojista (push
 // do painel) e o cartão do pedido como aparece em Pedidos.
 function NewOrderMockup({ compact = false }: { compact?: boolean }) {
@@ -167,12 +182,7 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
   const badge = offerBadge(offer)
   const faqItems = [...FAQ_ITEMS, offerFaq(offer)]
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isVisible, setIsVisible] = useState(false)
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
-
-  useEffect(() => {
-    setIsVisible(true)
-  }, [])
 
   const navLinks = [
     { href: '#funcionalidades', label: 'Recursos' },
@@ -183,6 +193,7 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
   ]
 
   return (
+    <MotionRoot>
     <div className="min-h-screen bg-white">
       <TrackVisit event="landing_view" />
       {/* Header */}
@@ -237,75 +248,134 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
         )}
       </header>
 
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary-50 via-white to-amber-50" />
-        <div className="absolute top-20 right-20 w-72 h-72 bg-primary-200/30 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 left-20 w-72 h-72 bg-amber-200/40 rounded-full blur-3xl" />
+      {/* Hero */}
+      <section className="relative pt-28 sm:pt-32 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgb(var(--color-primary-100))_0%,transparent_55%),radial-gradient(ellipse_at_bottom_right,#FEF3C7_0%,transparent_50%)]" />
+        <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(rgb(var(--color-primary-200))_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]" aria-hidden />
 
-        <div className={`relative max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+        <div className="relative max-w-7xl mx-auto grid lg:grid-cols-[1.05fr_0.95fr] gap-12 lg:gap-8 items-center">
           <div className="text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 bg-primary-50 text-primary-700 px-4 py-2 rounded-full text-sm font-medium mb-6">
-              <CheckCircle size={16} />
-              <span>{badge ? `${badge} • ` : ''}Sem comissão nos pedidos pelo seu link</span>
-            </div>
-            <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-gray-900 leading-[0.98] mb-6">
-              Seu cliente vira <span className="text-primary-500">freguês</span><span className="text-comanda">.</span>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 backdrop-blur px-3.5 py-1.5 text-sm font-medium text-primary-700 shadow-sm mb-6"
+            >
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" /></span>
+              {badge ? `${badge} · ` : ''}0% de comissão nos seus pedidos
+            </motion.div>
+
+            <h1 className="font-display text-[2.9rem] leading-[0.95] sm:text-7xl lg:text-[5.4rem] font-extrabold tracking-tight text-gray-900 mb-6">
+              <motion.span className="block" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.05 }}>
+                Seu cliente
+              </motion.span>
+              <motion.span className="block" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.15 }}>
+                vira{' '}
+                <span className="relative inline-block text-primary-500">
+                  freguês
+                  <Scribble className="absolute -bottom-2 sm:-bottom-3 left-0 w-full h-3 sm:h-5 text-comanda" />
+                </span>
+                <span className="text-comanda">.</span>
+              </motion.span>
             </h1>
-            <p className="text-xl text-gray-600 mb-8 max-w-xl mx-auto lg:mx-0">
-              Cardápio digital com a sua marca, pedido direto sem comissão de aplicativo e pontos
-              de fidelidade que fazem o cliente voltar. Seu balcão no celular de todo mundo.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-8">
-              <Link href="/cadastro" className="btn-primary text-lg px-8 py-4">
-                {startLabel(offer)}
-                <ChevronRight size={20} />
-              </Link>
+
+            <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3 }}
+              className="text-lg sm:text-xl text-gray-600 mb-8 max-w-xl mx-auto lg:mx-0">
+              O cardápio digital que faz o marketing por você. Cupom que traz de volta, pontos de fidelidade,
+              push com a sua marca e artes prontas pro Instagram: <strong className="font-semibold text-gray-900">dezenas de pequenas soluções que vendem mais</strong>,
+              sem burocracia. Monte em minutos e comece hoje.
+            </motion.p>
+
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.42 }}
+              className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start mb-7">
+              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                <Link href="/cadastro" className="btn-primary w-full sm:w-auto text-lg px-8 py-4 shadow-lg shadow-primary-500/25">
+                  {startLabel(offer)}
+                  <ChevronRight size={20} />
+                </Link>
+              </motion.div>
               <a href="#veja-como-funciona" className="btn-secondary text-lg px-8 py-4">
                 <PlayCircle size={20} />
                 Ver como funciona
               </a>
-            </div>
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-gray-500">
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}
+              className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-gray-500">
               <span className="flex items-center gap-1.5"><CheckCircle size={16} className="text-primary-500" /> {trial ? 'Sem cartão de crédito' : 'Sem fidelidade'}</span>
-              <span className="flex items-center gap-1.5"><CheckCircle size={16} className="text-primary-500" /> Configuração rápida</span>
-              <span className="flex items-center gap-1.5"><CheckCircle size={16} className="text-primary-500" /> Funciona no celular</span>
-            </div>
+              <span className="flex items-center gap-1.5"><CheckCircle size={16} className="text-primary-500" /> Pronto em 10 minutos</span>
+              <span className="flex items-center gap-1.5"><CheckCircle size={16} className="text-primary-500" /> Cancele quando quiser</span>
+            </motion.div>
           </div>
 
-          <div className="relative flex justify-center lg:justify-end items-center h-[520px] sm:h-[600px]" aria-label="Exemplo do cardápio no celular">
-            <div className="absolute left-1/2 -translate-x-[88%] sm:-translate-x-[92%] rotate-[-4deg]">
+          <div className="relative flex justify-center items-center h-[520px] sm:h-[600px]" aria-label="Exemplo do cardápio no celular">
+            <motion.div className="absolute left-1/2 -translate-x-[88%] sm:-translate-x-[92%]"
+              initial={{ opacity: 0, y: 60, rotate: -10 }} animate={{ opacity: 1, y: 0, rotate: -4 }} transition={{ type: 'spring', stiffness: 70, damping: 16, delay: 0.2 }}>
               <MenuScreen />
-            </div>
-            <div className="absolute left-1/2 translate-x-[-10%] sm:translate-x-[-6%] rotate-[4deg] z-10">
+            </motion.div>
+            <motion.div className="absolute left-1/2 translate-x-[-10%] sm:translate-x-[-6%] z-10"
+              initial={{ opacity: 0, y: 80, rotate: 10 }} animate={{ opacity: 1, y: 0, rotate: 4 }} transition={{ type: 'spring', stiffness: 70, damping: 16, delay: 0.35 }}>
               <TrackingScreen size="sm" />
-            </div>
+            </motion.div>
+
+            <FloatNote delay={1} rotate={-3} className="absolute z-20 left-0 sm:left-4 top-10 sm:top-16 rounded-2xl bg-white px-3.5 py-2.5 shadow-xl shadow-gray-900/10 border border-gray-100">
+              <p className="text-[11px] text-gray-500">Cupom de volta usado</p>
+              <p className="font-display font-extrabold text-gray-900">Ana pediu de novo 🎉</p>
+            </FloatNote>
+            <FloatNote delay={1.25} rotate={3} className="absolute z-20 right-0 sm:right-2 top-1/2 rounded-2xl bg-comanda px-3.5 py-2.5 shadow-xl shadow-amber-900/10">
+              <p className="font-hand text-xl leading-none text-[#14172B]">+148 fregueses</p>
+              <p className="text-[11px] font-semibold text-[#14172B]/70">receberam sua oferta</p>
+            </FloatNote>
+            <FloatNote delay={1.5} rotate={-2} className="absolute z-20 left-2 sm:left-10 bottom-8 rounded-2xl bg-gray-900 px-3.5 py-2.5 text-white shadow-xl">
+              <p className="text-[11px] text-white/60">Pix confirmado</p>
+              <p className="font-bold tabular-nums">R$ 56,90 · sem comissão</p>
+            </FloatNote>
           </div>
         </div>
       </section>
 
-      {/* Resumo rápido (4 destaques) */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gray-50">
+      {/* Micro-soluções correndo (marquee) */}
+      <section className="border-y border-gray-100 bg-white py-4 overflow-hidden" aria-label="Algumas das soluções do Freguês">
+        <motion.div
+          className="flex w-max gap-3"
+          animate={{ x: ['0%', '-50%'] }}
+          transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
+        >
+          {[...MICRO, ...MICRO].map((m, i) => (
+            <span key={i} aria-hidden={i >= MICRO.length} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-gray-50 px-4 py-1.5 text-sm font-medium text-gray-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary-500" /> {m}
+            </span>
+          ))}
+        </motion.div>
+      </section>
+
+      {/* O ciclo do freguês: marketing e venda social */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 text-center mb-10">
-            Tudo que você precisa para vender direto, sem comissão
-          </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              { icon: <ClipboardList className="w-5 h-5" />, title: 'Cardápio profissional', desc: 'Mostre seus produtos de forma bonita e organizada.' },
-              { icon: <Smartphone className="w-5 h-5" />, title: 'App com a sua marca', desc: 'Seu cliente instala o app da sua loja, com seu logo, e recebe o status do pedido e suas ofertas por notificação.' },
-              { icon: <Zap className="w-5 h-5" />, title: 'Pedido rápido', desc: 'Menos mensagens de ida e volta. O pedido chega organizado.' },
-              { icon: <LineChart className="w-5 h-5" />, title: 'Gestão simples', desc: 'Tenha controle dos produtos, categorias e pedidos em um só lugar.' },
-            ].map((item, index) => (
-              <div key={index} className="bg-white rounded-xl p-5 border border-gray-100 shadow-sm animate-fade-in" style={{ animationDelay: `${index * 80}ms` }}>
-                <div className="w-10 h-10 rounded-lg bg-primary-500 text-white flex items-center justify-center mb-4">
-                  {item.icon}
+          <Reveal className="max-w-3xl mb-12">
+            <p className="font-hand text-2xl text-primary-600 mb-1">não é só um cardápio</p>
+            <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-gray-900 mb-4">
+              É o seu marketing, rodando enquanto você cozinha.
+            </h2>
+            <p className="text-lg text-gray-600">
+              Cada pedaço do Freguês resolve uma coisinha do dia a dia: atrair quem ainda não conhece,
+              fechar o pedido rápido, fazer voltar e lembrar quem sumiu. Sozinhas são pequenas. Juntas, viram venda todo dia.
+            </p>
+          </Reveal>
+          <Stagger className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {CYCLE.map((c, i) => (
+              <StaggerItem key={c.step} className="relative rounded-3xl bg-white p-6 border border-gray-100 shadow-sm">
+                <div className="flex items-center justify-between mb-5">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-500 text-white">{c.icon}</span>
+                  <span className="font-mono text-xs font-bold text-gray-300">0{i + 1}</span>
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-1">{item.title}</h3>
-                <p className="text-sm text-gray-500">{item.desc}</p>
-              </div>
+                <p className="text-xs font-bold uppercase tracking-wider text-primary-600">{c.step}</p>
+                <h3 className="mt-1 font-display text-xl font-extrabold text-gray-900">{c.title}</h3>
+                <p className="mt-2 text-sm text-gray-600">{c.desc}</p>
+                {i < CYCLE.length - 1 && <ArrowRight className="hidden lg:block absolute -right-3.5 top-1/2 w-5 h-5 text-gray-300 z-10" aria-hidden />}
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         </div>
       </section>
 
@@ -476,14 +546,14 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-              Tudo que você precisa em um só lugar
+              Cada detalhe pensado pra vender mais
             </h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              Ferramentas completas para gerenciar seu cardápio, pedidos e vendas.
+              Sem planilha, sem manual de 50 páginas. Liga, usa e vê o resultado no caixa.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <Stagger className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               {
                 icon: <Smartphone className="w-6 h-6" />,
@@ -669,11 +739,7 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
                 color: 'bg-red-100 text-red-600'
               }
             ].map((feature, index) => (
-              <div
-                key={index}
-                className="card-hover animate-fade-in relative"
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
+              <StaggerItem key={index} className="card relative h-full hover:shadow-lg transition-shadow">
                 {feature.completo && (
                   <span className="absolute top-4 right-4 text-[10px] font-semibold bg-primary-100 text-primary-700 px-2 py-0.5 rounded-full">
                     Completo
@@ -684,9 +750,9 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
                 </div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-2 pr-16">{feature.title}</h3>
                 <p className="text-gray-600">{feature.description}</p>
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
           <p className="text-center text-sm text-gray-400 mt-8">
             Recursos marcados <span className="text-primary-600 font-medium">Completo</span> fazem parte do plano Completo — os demais já vêm no Essencial.
           </p>
@@ -727,15 +793,15 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-16">
             <div className="text-center">
-              <p className="text-4xl font-bold text-primary-500 mb-1">53</p>
+              <p className="font-display text-5xl font-extrabold text-primary-500 mb-1"><CountUp to={53} /></p>
               <p className="text-gray-600">lojas ativas usando o {BRAND.name}</p>
             </div>
             <div className="text-center">
-              <p className="text-4xl font-bold text-primary-500 mb-1">+1.500</p>
+              <p className="font-display text-5xl font-extrabold text-primary-500 mb-1"><CountUp to={1500} prefix="+" /></p>
               <p className="text-gray-600">pedidos processados pela plataforma</p>
             </div>
             <div className="text-center">
-              <p className="text-4xl font-bold text-primary-500 mb-1">0%</p>
+              <p className="font-display text-5xl font-extrabold text-primary-500 mb-1">0%</p>
               <p className="text-gray-600">de comissão nos pedidos pelo seu link</p>
             </div>
           </div>
@@ -749,13 +815,9 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Stagger className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {TESTIMONIALS.map((item, index) => (
-              <div
-                key={index}
-                className="card-hover animate-fade-in flex flex-col"
-                style={{ animationDelay: `${index * 80}ms` }}
-              >
+              <StaggerItem key={index} className="card flex flex-col h-full">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
                     <span className="text-primary-700 font-semibold text-sm">{item.name.charAt(0)}</span>
@@ -767,9 +829,9 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2 text-sm">{item.title}</h3>
                 <p className="text-gray-600 text-sm flex-1">{item.quote}</p>
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         </div>
       </section>
 
@@ -806,56 +868,72 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-6 items-center">
             {/* Essencial */}
-            <div className="card relative overflow-hidden">
-              <h3 className="font-semibold text-gray-900 text-lg mb-1">Essencial</h3>
-              <p className="text-sm text-gray-500 mb-4">Pra colocar seu cardápio no ar e vender direto, sem comissão.</p>
-              <p className="mb-6">
-                <span className="text-4xl font-bold text-gray-900">R$ 49,90</span>
-                <span className="text-gray-500">/mês</span>
-                <span className="block text-sm text-green-700 font-medium mt-1">ou {brl(49.9 * ANNUAL_MONTHS_PAID)} por ano no Pix (2 meses grátis)</span>
-              </p>
-              <div className="space-y-2.5 mb-8 text-left">
-                {ESSENCIAL_FEATURES.map((feature) => (
-                  <div key={feature} className="flex items-center gap-2">
-                    <CheckCircle size={16} className="text-primary-500 flex-shrink-0" />
-                    <span className="text-gray-700 text-sm">{feature}</span>
-                  </div>
-                ))}
+            <Reveal className="order-2 md:order-1">
+              <div className="card relative overflow-hidden">
+                <h3 className="font-semibold text-gray-900 text-lg mb-1">Essencial</h3>
+                <p className="text-sm text-gray-500 mb-4">Pra colocar o cardápio no ar e vender direto, sem comissão.</p>
+                <p className="mb-6">
+                  <span className="text-4xl font-bold text-gray-900">R$ 49,90</span>
+                  <span className="text-gray-500">/mês</span>
+                  <span className="block text-sm text-green-700 font-medium mt-1">ou {brl(49.9 * ANNUAL_MONTHS_PAID)} por ano no Pix (2 meses grátis)</span>
+                </p>
+                <div className="space-y-2.5 mb-8 text-left">
+                  {ESSENCIAL_FEATURES.map((feature) => (
+                    <div key={feature} className="flex items-center gap-2">
+                      <CheckCircle size={16} className="text-primary-500 flex-shrink-0" />
+                      <span className="text-gray-700 text-sm">{feature}</span>
+                    </div>
+                  ))}
+                </div>
+                <Link href="/cadastro" className="btn-secondary w-full justify-center">
+                  {startLabel(offer)}
+                </Link>
+                <p className="mt-3 text-center text-xs text-gray-500">Mudou de ideia? Faça upgrade quando quiser e pague só a diferença.</p>
               </div>
-              <Link href="/cadastro" className="btn-secondary w-full justify-center">
-                {startLabel(offer)}
-              </Link>
-            </div>
+            </Reveal>
 
-            {/* Completo */}
-            <div className="card border-2 border-primary-500 relative overflow-hidden">
-              <div className="absolute top-0 right-0 bg-primary-500 text-white text-xs font-semibold px-4 py-1 rounded-bl-lg">
-                Mais completo
-              </div>
-              <h3 className="font-semibold text-gray-900 text-lg mb-1 flex items-center gap-1.5">
-                <Layers size={18} className="text-primary-600" /> Completo
-              </h3>
-              <p className="text-sm text-gray-500 mb-4">Tudo do Essencial + ferramentas pra operar e vender mais.</p>
-              <p className="mb-6">
-                <span className="text-4xl font-bold text-gray-900">{`R$ ${COMPLETO_MONTHLY_PRICE.toFixed(2).replace('.', ',')}`}</span>
-                <span className="text-gray-500">/mês</span>
-                <span className="block text-sm text-green-700 font-medium mt-1">ou {brl(COMPLETO_MONTHLY_PRICE * ANNUAL_MONTHS_PAID)} por ano no Pix (2 meses grátis)</span>
-              </p>
-              <div className="space-y-2.5 mb-8 text-left">
-                {COMPLETO_FEATURES.map((feature) => (
-                  <div key={feature} className="flex items-center gap-2">
-                    <CheckCircle size={16} className="text-primary-500 flex-shrink-0" />
-                    <span className="text-gray-700 text-sm">{feature}</span>
+            {/* Completo: o destaque */}
+            <Reveal delay={0.1} className="order-1 md:order-2">
+              <motion.div
+                whileHover={{ y: -6 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+                className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-600 via-primary-700 to-[#14172B] p-7 sm:p-9 text-white shadow-2xl shadow-primary-700/30"
+              >
+                <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-comanda/25 blur-3xl" aria-hidden />
+                <div className="absolute -left-10 bottom-0 h-40 w-40 rounded-full bg-primary-400/30 blur-3xl" aria-hidden />
+                <div className="relative">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 className="font-display text-2xl font-extrabold flex items-center gap-2"><Layers size={22} className="text-comanda" /> Completo</h3>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-comanda px-3 py-1 text-xs font-extrabold text-[#14172B]">
+                      <Sparkles size={12} /> O que mais vende
+                    </span>
                   </div>
-                ))}
-              </div>
-              <Link href="/cadastro" className="btn-primary w-full justify-center">
-                {startLabel(offer)}
-                <ChevronRight size={20} />
-              </Link>
-            </div>
+                  <p className="text-white/80 mb-5">Tudo do Essencial + as ferramentas que fazem o cliente voltar: fidelidade, cupons, Pix automático, promoções sugeridas, mesa com QR e relatórios.</p>
+                  <p className="mb-1">
+                    <span className="font-display text-6xl font-extrabold tracking-tight">{`R$ ${COMPLETO_MONTHLY_PRICE.toFixed(0)}`}</span>
+                    <span className="text-white/70">/mês</span>
+                  </p>
+                  <p className="text-sm text-comanda font-semibold mb-1">Menos de R$ 3,25 por dia. Um pedido a mais por semana já paga.</p>
+                  <p className="text-xs text-white/60 mb-6">ou {brl(COMPLETO_MONTHLY_PRICE * ANNUAL_MONTHS_PAID)} por ano no Pix (2 meses grátis)</p>
+                  <div className="grid sm:grid-cols-2 gap-x-4 gap-y-2 mb-8 text-left">
+                    {COMPLETO_FEATURES.map((feature) => (
+                      <div key={feature} className="flex items-start gap-2">
+                        <CheckCircle size={16} className="text-comanda flex-shrink-0 mt-0.5" />
+                        <span className="text-white/90 text-sm">{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                    <Link href="/cadastro" className="flex w-full items-center justify-center gap-2 rounded-xl bg-comanda px-6 py-4 text-lg font-extrabold text-[#14172B] shadow-lg hover:bg-comanda/90 transition-colors">
+                      Quero vender mais
+                      <ChevronRight size={20} />
+                    </Link>
+                  </motion.div>
+                </div>
+              </motion.div>
+            </Reveal>
           </div>
 
           <p className="text-center text-sm text-gray-400 mt-8">
@@ -901,7 +979,7 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
 
       {/* CTA final */}
       <section className="px-4 sm:px-6 lg:px-8 py-14">
-        <div className="max-w-6xl mx-auto bg-gradient-to-r from-primary-600 to-green-700 rounded-3xl px-8 py-12 sm:px-14 flex flex-col sm:flex-row items-center justify-between gap-8 relative overflow-hidden">
+        <div className="max-w-6xl mx-auto bg-gradient-to-r from-primary-600 to-primary-800 rounded-3xl px-8 py-12 sm:px-14 flex flex-col sm:flex-row items-center justify-between gap-8 relative overflow-hidden">
           <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl" />
           <div className="flex items-center gap-5 relative">
             <div className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center flex-shrink-0">
@@ -909,12 +987,12 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
             </div>
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1">
-                Pronto para ter o app da sua loja no celular dos seus clientes?
+                Bora transformar cliente em freguês?
               </h2>
-              <p className="text-primary-100">{trial ? 'Crie seu cardápio digital e comece seu teste grátis hoje.' : 'Crie seu cardápio digital e comece a vender hoje.'}</p>
+              <p className="text-primary-100">{trial ? 'Seu cardápio no ar em 10 minutos, com teste grátis. Sem burocracia.' : 'Seu cardápio no ar em 10 minutos. Sem burocracia, sem comissão.'}</p>
             </div>
           </div>
-          <Link href="/cadastro" className="bg-white text-primary-700 hover:bg-gray-50 font-semibold px-8 py-4 rounded-xl inline-flex items-center gap-2 transition-colors flex-shrink-0 relative">
+          <Link href="/cadastro" className="bg-comanda text-[#14172B] hover:bg-comanda/90 font-extrabold px-8 py-4 rounded-xl inline-flex items-center gap-2 transition-colors flex-shrink-0 relative">
             {startLabel(offer)}
             <ChevronRight size={20} />
           </Link>
@@ -958,5 +1036,6 @@ export function LandingPage({ offer }: { offer: SignupOffer }) {
         </div>
       </footer>
     </div>
+    </MotionRoot>
   )
 }
