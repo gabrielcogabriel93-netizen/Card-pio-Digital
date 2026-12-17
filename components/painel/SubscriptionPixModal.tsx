@@ -17,16 +17,20 @@ interface PixCharge {
   qr_code: string
   qr_code_base64: string
   expires_at: string
+  upgrade?: boolean
+  days?: number
 }
 
 interface Props {
   tier: PlanTier
   months: 1 | 12
+  /** Upgrade Essencial -> Completo pagando só a diferença (migration 070). */
+  upgrade?: boolean
   onClose: () => void
   onPaid: () => void
 }
 
-export function SubscriptionPixModal({ tier, months, onClose, onPaid }: Props) {
+export function SubscriptionPixModal({ tier, months, upgrade = false, onClose, onPaid }: Props) {
   const [charge, setCharge] = useState<PixCharge | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -37,14 +41,14 @@ export function SubscriptionPixModal({ tier, months, onClose, onPaid }: Props) {
   useEffect(() => {
     if (started.current) return
     started.current = true
-    fetch('/api/subscription/pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tier, months }) })
+    fetch('/api/subscription/pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upgrade ? { upgrade: true } : { tier, months }) })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}))
         if (!r.ok) throw new Error(d.error || 'Não foi possível gerar o Pix.')
         setCharge(d)
       })
       .catch((e) => setError(e.message))
-  }, [tier, months])
+  }, [tier, months, upgrade])
 
   // Confere a cada 5 s enquanto a janela está aberta.
   useEffect(() => {
@@ -76,8 +80,8 @@ export function SubscriptionPixModal({ tier, months, onClose, onPaid }: Props) {
       <div className="relative bg-white pb-safe rounded-t-3xl sm:rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-sm max-h-[94vh] overflow-y-auto p-6 animate-slide-up sm:animate-fade-in">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div>
-            <h2 id="pix-title" className="font-display text-lg font-extrabold text-gray-900">Pagar com Pix</h2>
-            <p className="text-sm text-gray-600">Plano {planName} · {months === 12 ? '12 meses' : '1 mês'}</p>
+            <h2 id="pix-title" className="font-display text-lg font-extrabold text-gray-900">{upgrade ? 'Upgrade para o Completo' : 'Pagar com Pix'}</h2>
+            <p className="text-sm text-gray-600">{upgrade ? 'Você paga só a diferença até o vencimento' : <>Plano {planName} · {months === 12 ? '12 meses' : '1 mês'}</>}</p>
           </div>
           <button type="button" onClick={onClose} className="p-1 rounded hover:bg-gray-100" aria-label="Fechar"><X size={20} /></button>
         </div>
@@ -86,7 +90,7 @@ export function SubscriptionPixModal({ tier, months, onClose, onPaid }: Props) {
           <div className="text-center py-6">
             <CheckCircle2 size={48} className="mx-auto text-green-600" />
             <p className="font-semibold text-gray-900 mt-3">Pagamento confirmado!</p>
-            <p className="text-sm text-gray-600 mt-1">{paid.until ? `Sua assinatura está em dia até ${new Date(paid.until).toLocaleDateString('pt-BR')}.` : 'Sua assinatura está em dia.'}</p>
+            <p className="text-sm text-gray-600 mt-1">{upgrade ? 'Pronto! O plano Completo já está liberado. A próxima mensalidade sai pelo valor do Completo.' : paid.until ? `Sua assinatura está em dia até ${new Date(paid.until).toLocaleDateString('pt-BR')}.` : 'Sua assinatura está em dia.'}</p>
             <button type="button" onClick={onClose} className="btn-primary w-full mt-5">Pronto</button>
           </div>
         ) : error ? (
@@ -103,6 +107,7 @@ export function SubscriptionPixModal({ tier, months, onClose, onPaid }: Props) {
               <p className="text-3xl font-extrabold text-gray-900">{formatBRL(charge.amount)}</p>
               {charge.reason === 'anual' && <p className="text-xs text-green-700 font-semibold">12 meses pelo preço de 10 · economia de {formatBRL(charge.discount)}</p>}
               {charge.reason === 'campanha' && <p className="text-xs text-green-700 font-semibold">Desconto da sua campanha aplicado</p>}
+              {charge.upgrade && <p className="text-xs text-green-700 font-semibold">Diferença dos {charge.days} {charge.days === 1 ? 'dia que falta' : 'dias que faltam'} até o vencimento</p>}
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element -- QR em base64 do Mercado Pago */}
             <img src={`data:image/png;base64,${charge.qr_code_base64}`} alt="QR Code do Pix" className="w-56 h-56 mx-auto rounded-lg border border-gray-100" />

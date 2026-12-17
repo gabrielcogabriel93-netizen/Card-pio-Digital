@@ -3,7 +3,7 @@ import { createClient as createServerSupabaseClient } from '@/lib/supabase/serve
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createPlatformPixPayment, getPlatformAccessToken } from '@/lib/mercadoPago'
 import { settleSubscriptionPix } from '@/lib/subscriptionPix'
-import { pixPrice } from '@/lib/subscriptionPricing'
+import { pixPrice, upgradePrice } from '@/lib/subscriptionPricing'
 import { COMPLETO_MONTHLY_PRICE, type PlanTier } from '@/lib/plans'
 import { getBaseUrl } from '@/lib/baseUrl'
 import { logError } from '@/lib/logger'
@@ -19,6 +19,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}))
     const tier: PlanTier = body?.tier === 'completo' ? 'completo' : 'essencial'
     const months: 1 | 12 = Number(body?.months) === 12 ? 12 : 1
+    const upgrade = body?.upgrade === true
 
     const supabase = await createServerSupabaseClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
     const admin = createAdminClient()
     const { data: est } = await admin
       .from('establishments')
-      .select('id, name, subscription_status, current_period_end, stripe_subscription_id, signup_campaign')
+      .select('id, name, subscription_status, plan_tier, current_period_end, stripe_subscription_id, signup_campaign')
       .eq('owner_id', user.id)
       .maybeSingle()
     if (!est) return NextResponse.json({ error: 'Estabelecimento não encontrado' }, { status: 404 })
@@ -41,6 +42,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Sua assinatura já renova sozinha no cartão. Para trocar para Pix, cancele a renovação em "Gerenciar cartão" e pague quando vencer.' }, { status: 400 })
     }
 
+    if (upgrade) return upgradePix({ admin, est, settings, user })
+
     const { count: paidBefore } = await admin.from('subscription_payments').select('id', { count: 'exact', head: true }).eq('establishment_id', est.id).eq('status', 'approved')
     let campaign: { percent: number; months: number; code: string } | null = null
     if (est.signup_campaign && !paidBefore && !est.stripe_subscription_id) {
@@ -53,12 +56,12 @@ export async function POST(request: NextRequest) {
     // Mesmo QR se a loja abrir de novo (não cria cobrança repetida).
     const { data: open } = await admin
       .from('subscription_payments')
-      .select('id, amount, months, plan_tier, qr_code, qr_code_base64, expires_at')
+      .select('*')
       .eq('establishment_id', est.id).eq('status', 'pending').eq('plan_tier', tier).eq('months', months)
       .gt('expires_at', new Date(Date.now() + 10 * 60_000).toISOString())
       .order('created_at', { ascending: false }).limit(1).maybeSingle()
-    if (open && Number(open.amount) === price.amount && open.qr_code) {
-      return NextResponse.json({ ...open, amount: Number(open.amount), full: price.full, discount: price.discount, reason: price.reason })
+    if (open && open.kind !== 'upgrade' && Number(open.amount) === price.amount && open.qr_code) {
+      return NextResponse.json({ ...pick(open), full: price.full, discount: price.discount, reason: price.reason })
     }
 
     const token = await getPlatformAccessToken(admin)
@@ -95,6 +98,79 @@ export async function POST(request: NextRequest) {
     logError('api:subscription:pix', 'erro ao gerar Pix da mensalidade', err)
     return NextResponse.json({ error: 'Não foi possível gerar o Pix agora. Tente de novo em instantes.' }, { status: 500 })
   }
+}
+
+const pick = (r: any) => ({
+  id: r.id, amount: Number(r.amount), months: r.months, plan_tier: r.plan_tier,
+  qr_code: r.qr_code, qr_code_base64: r.qr_code_base64, expires_at: r.expires_at,
+})
+
+// Upgrade Essencial -> Completo (migration 070): paga só a diferença dos
+// dias que faltam; o vencimento continua o mesmo e a próxima mensalidade
+// já sai pelo preço do Completo.
+async function upgradePix({ admin, est, settings, user }: {
+  admin: ReturnType<typeof createAdminClient>
+  est: { id: string; name: string | null; subscription_status: string; plan_tier: string | null; current_period_end: string | null }
+  settings: { monthly_price: number | string }
+  user: { email?: string | null }
+}) {
+  if (est.subscription_status !== 'active' || est.plan_tier === 'completo') {
+    return NextResponse.json({ error: 'O upgrade com diferença é para quem já assina o Essencial.' }, { status: 400 })
+  }
+  const { data: last } = await admin.from('subscription_payments').select('months')
+    .eq('establishment_id', est.id).eq('status', 'approved').order('paid_at', { ascending: false }).limit(1).maybeSingle()
+  const price = upgradePrice({
+    essencialMonthly: Number(settings.monthly_price),
+    completoMonthly: COMPLETO_MONTHLY_PRICE,
+    periodEnd: est.current_period_end,
+    annual: last?.months === 12,
+  })
+  if (!price) {
+    return NextResponse.json({ error: 'Sua assinatura já venceu: é só pagar o Completo direto.' }, { status: 400 })
+  }
+
+  const { data: open } = await admin.from('subscription_payments').select('*')
+    .eq('establishment_id', est.id).eq('status', 'pending').eq('kind', 'upgrade')
+    .gt('expires_at', new Date(Date.now() + 10 * 60_000).toISOString())
+    .order('created_at', { ascending: false }).limit(1).maybeSingle()
+  const extra = { full: price.amount, discount: 0, reason: null, upgrade: true, days: price.days }
+  if (open && Number(open.amount) === price.amount && open.qr_code) {
+    return NextResponse.json({ ...pick(open), ...extra })
+  }
+
+  const token = await getPlatformAccessToken(admin)
+  const ref = `assinatura:${est.id}:upgrade:${Date.now()}`
+  const pix = await createPlatformPixPayment({
+    accessToken: token,
+    amount: price.amount,
+    description: `Freguês · upgrade para o Completo (${price.days} dias)`,
+    payerEmail: user.email || 'lojista@fregues.app',
+    payerFirstName: (est.name || 'Loja').slice(0, 40),
+    externalReference: ref,
+    notificationUrl: `${getBaseUrl()}/api/mercadopago/webhook`,
+    idempotencyKey: ref,
+  })
+  const { data: row, error } = await admin.from('subscription_payments').insert({
+    establishment_id: est.id,
+    mercadopago_payment_id: pix.paymentId,
+    amount: price.amount,
+    discount: 0,
+    months: 1,
+    plan_tier: 'completo',
+    method: 'pix',
+    kind: 'upgrade',
+    qr_code: pix.qrCode,
+    qr_code_base64: pix.qrCodeBase64,
+    expires_at: new Date(Date.now() + PIX_VALID_MS).toISOString(),
+  }).select('*').single()
+  if (error) {
+    if (/kind/.test(error.message || '')) {
+      return NextResponse.json({ error: 'O upgrade fica disponível depois da atualização do sistema. Tente mais tarde.' }, { status: 503 })
+    }
+    throw error
+  }
+  await admin.from('subscription_events').insert({ establishment_id: est.id, event: 'checkout_started', plan_tier: 'completo', amount: price.amount }).then(() => {}, () => {})
+  return NextResponse.json({ ...pick(row), ...extra })
 }
 
 // Tela de Planos pergunta se o Pix já caiu (a cada poucos segundos).

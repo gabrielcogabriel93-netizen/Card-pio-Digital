@@ -35,3 +35,34 @@ export function pixPrice({ monthly, months, campaign, firstPayment }: PixPriceIn
 
 /** Economia do anual em meses ("2 meses grátis"). */
 export const ANNUAL_FREE_MONTHS = 12 - ANNUAL_MONTHS_PAID
+
+// Upgrade Essencial -> Completo no meio do período (migration 070): paga só
+// a diferença dos dias que faltam até o vencimento. Quem pagou o anual tem
+// o mesmo desconto do anual na diferença. O vencimento não muda; a próxima
+// mensalidade já sai pelo preço cheio do Completo.
+export interface UpgradePriceInput {
+  essencialMonthly: number
+  completoMonthly: number
+  periodEnd: Date | string | null
+  annual: boolean
+  now?: Date
+}
+
+export interface UpgradePrice {
+  amount: number
+  days: number
+  perMonth: number
+}
+
+export const MIN_PIX_AMOUNT = 1
+
+export function upgradePrice({ essencialMonthly, completoMonthly, periodEnd, annual, now = new Date() }: UpgradePriceInput): UpgradePrice | null {
+  if (!periodEnd) return null
+  const ms = new Date(periodEnd).getTime() - now.getTime()
+  if (!Number.isFinite(ms) || ms <= 0) return null
+  const days = Math.ceil(ms / 86_400_000)
+  const perMonth = r2(Math.max(0, completoMonthly - essencialMonthly) * (annual ? ANNUAL_MONTHS_PAID / 12 : 1))
+  if (perMonth <= 0) return null
+  const amount = Math.max(MIN_PIX_AMOUNT, r2((perMonth * days) / 30))
+  return { amount, days, perMonth }
+}

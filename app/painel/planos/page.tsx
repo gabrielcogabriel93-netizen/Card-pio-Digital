@@ -6,7 +6,8 @@ import { logError } from '@/lib/logger'
 import { discountText } from '@/lib/offer'
 import { COMPLETO_MONTHLY_PRICE, ESSENCIAL_FEATURES, COMPLETO_FEATURES, ANNUAL_MONTHS_PAID, type PlanTier } from '@/lib/plans'
 import { SubscriptionPixModal } from '@/components/painel/SubscriptionPixModal'
-import { Heart, CheckCircle2, Copy, X, Gift, Sparkles, MessageCircle, Loader2, Clock, CreditCard, Layers, QrCode, Receipt } from 'lucide-react'
+import { upgradePrice } from '@/lib/subscriptionPricing'
+import { Heart, CheckCircle2, Copy, X, Gift, Sparkles, MessageCircle, Loader2, Clock, CreditCard, Layers, QrCode, Receipt, Rocket, ArrowUpRight } from 'lucide-react'
 
 // Contato pra quem quiser saber mais sobre os planos pagos que ainda
 // estão em preparação — nenhum checkout de verdade acontece aqui, só
@@ -34,7 +35,7 @@ interface SubscriptionInfo {
   blocksAt: string | null
 }
 
-interface PaymentRow { id: string; amount: number; months: number; plan_tier: string | null; paid_at: string | null; period_end: string | null }
+interface PaymentRow { id: string; amount: number; months: number; plan_tier: string | null; paid_at: string | null; period_end: string | null; kind?: string | null; method?: string | null }
 
 export default function PlanosPage() {
   const [showDonateModal, setShowDonateModal] = useState(false)
@@ -48,6 +49,7 @@ export default function PlanosPage() {
   // Campanha pela qual a loja entrou (migration 059): desconto no 1º pagamento.
   const [months, setMonths] = useState<1 | 12>(1)
   const [pixFor, setPixFor] = useState<PlanTier | null>(null)
+  const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [history, setHistory] = useState<PaymentRow[]>([])
   const [campaign, setCampaign] = useState<{ name: string; discount_percent: number; discount_months: number } | null>(null)
@@ -106,7 +108,7 @@ export default function PlanosPage() {
     }
     loadSubscription()
     // Pagamentos por Pix (migration 067); sem a migration, a lista só fica vazia.
-    createClient().from('subscription_payments').select('id, amount, months, plan_tier, paid_at, period_end').eq('status', 'approved').order('paid_at', { ascending: false }).limit(12)
+    createClient().from('subscription_payments').select('*').eq('status', 'approved').order('paid_at', { ascending: false }).limit(12)
       .then(({ data }) => setHistory((data as PaymentRow[]) || []), () => {})
   }, [reloadKey])
 
@@ -140,6 +142,21 @@ export default function PlanosPage() {
 
   const formatDate = (value: string | null) =>
     value ? new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : null
+
+  // Upgrade Essencial -> Completo no meio do período (migration 070): quem
+  // paga no Pix acerta só a diferença dos dias que faltam; no cartão, a
+  // Stripe já cobra o proporcional na troca de plano.
+  const canUpgrade = !!subscription && subscription.billingEnabled && subscription.status === 'active'
+    && subscription.planTier === 'essencial' && !subscription.inGrace
+  const upgradeQuote = canUpgrade && !subscription?.autoRenew
+    ? upgradePrice({
+        essencialMonthly: subscription!.monthlyPrice,
+        completoMonthly: COMPLETO_MONTHLY_PRICE,
+        periodEnd: subscription!.currentPeriodEnd,
+        annual: history.find((p) => p.kind !== 'upgrade')?.months === 12,
+      })
+    : null
+  const extraPerMonth = COMPLETO_MONTHLY_PRICE - (subscription?.monthlyPrice ?? 49.9)
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -200,6 +217,31 @@ export default function PlanosPage() {
         )}
       </div>
 
+      {canUpgrade && (upgradeQuote || subscription?.autoRenew) && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-600 to-primary-800 p-5 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-28 w-28 rounded-full bg-comanda/30 blur-2xl" aria-hidden />
+          <div className="relative flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="flex-1">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-comanda"><Rocket size={14} /> Upgrade sem pagar duas vezes</p>
+              <p className="mt-1 font-display text-xl font-extrabold leading-tight">Libere o Completo hoje e pague só a diferença</p>
+              <p className="mt-1 text-sm text-white/80">
+                {upgradeQuote
+                  ? <>São {upgradeQuote.days} {upgradeQuote.days === 1 ? 'dia' : 'dias'} até o seu vencimento: o upgrade sai por <strong className="text-white">{formatCurrency(upgradeQuote.amount)}</strong>, não {formatCurrency(COMPLETO_MONTHLY_PRICE)}. O vencimento continua o mesmo e, a partir da próxima, a mensalidade é {formatCurrency(COMPLETO_MONTHLY_PRICE)}.</>
+                  : <>Na troca de plano o cartão cobra só o proporcional dos dias que faltam. A partir da próxima fatura, {formatCurrency(COMPLETO_MONTHLY_PRICE)}/mês.</>}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => (upgradeQuote ? setUpgradeOpen(true) : handleAssinar('completo'))}
+              disabled={startingCheckout}
+              className="flex-shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-comanda px-5 py-3 font-bold text-[#14172B] shadow hover:bg-comanda/90 transition-colors"
+            >
+              {startingCheckout ? <Loader2 size={18} className="animate-spin" /> : <>Fazer upgrade{upgradeQuote ? ` por ${formatCurrency(upgradeQuote.amount)}` : ''} <ArrowUpRight size={18} /></>}
+            </button>
+          </div>
+        </div>
+      )}
+
       {campaign && discountText({ discountPercent: campaign.discount_percent, discountMonths: campaign.discount_months }) && subscription?.status !== 'active' && (
         <div className="rounded-xl border border-primary-200 bg-primary-50 p-3 text-sm text-primary-900">
           Você entrou pela campanha <strong>{campaign.name}</strong>: {discountText({ discountPercent: campaign.discount_percent, discountMonths: campaign.discount_months })}, aplicado na hora do pagamento.
@@ -254,9 +296,16 @@ export default function PlanosPage() {
           return (
             <div
               key={plan.tier}
-              className={`card ${plan.tier === 'completo' ? 'border-2 border-primary-500' : ''}`}
+              className={plan.tier === 'completo'
+                ? 'card relative border-2 border-primary-500 shadow-xl shadow-primary-500/15 ring-4 ring-primary-500/10 sm:-translate-y-1 order-first sm:order-none'
+                : 'card'}
             >
-              <div className="flex items-center justify-between mb-1">
+              {plan.tier === 'completo' && (
+                <span className="absolute -top-3 left-4 inline-flex items-center gap-1 rounded-full bg-comanda px-3 py-0.5 text-xs font-extrabold text-[#14172B] shadow">
+                  <Sparkles size={12} /> Mais vendas · o mais escolhido
+                </span>
+              )}
+              <div className={`flex items-center justify-between mb-1 ${plan.tier === 'completo' ? 'mt-1' : ''}`}>
                 <h3 className="font-semibold text-gray-900 flex items-center gap-1.5">
                   {plan.tier === 'completo' && <Layers size={16} className="text-primary-600" />}
                   {plan.name}
@@ -273,6 +322,11 @@ export default function PlanosPage() {
                   {formatCurrency(plan.price)}<span className="text-sm font-normal text-gray-500">/mês</span>
                 </p>
               )}
+              {plan.tier === 'completo' && extraPerMonth > 0 && (
+                <p className="-mt-2 mb-3 text-xs font-semibold text-primary-700">
+                  Só {formatCurrency(extraPerMonth)} a mais que o Essencial: menos de {formatCurrency(Math.ceil((extraPerMonth / 30) * 100) / 100)} por dia pra vender mais com promoções, cupons e fidelidade.
+                </p>
+              )}
               <div className="space-y-1.5 mb-4">
                 {plan.features.map((feature) => (
                   <div key={feature} className="flex items-center gap-2 text-sm text-gray-700">
@@ -283,8 +337,13 @@ export default function PlanosPage() {
               </div>
               {subscription?.billingEnabled && subscription.status !== 'exempt' && (
                 <div className="space-y-2">
-                  {!subscription.autoRenew && (
-                    <button onClick={() => setPixFor(plan.tier)} className="btn-primary w-full">
+                  {plan.tier === 'completo' && upgradeQuote && (
+                    <button onClick={() => setUpgradeOpen(true)} className="btn-primary w-full">
+                      <Rocket size={18} /> Upgrade agora por {formatCurrency(upgradeQuote.amount)}
+                    </button>
+                  )}
+                  {!subscription.autoRenew && !(plan.tier === 'completo' && upgradeQuote) && (
+                    <button onClick={() => setPixFor(plan.tier)} className={plan.tier === 'completo' || isCurrent ? 'btn-primary w-full' : 'btn-secondary w-full'}>
                       <QrCode size={18} />
                       {isCurrent ? (months === 12 ? 'Renovar por 12 meses com Pix' : 'Renovar 1 mês com Pix') : `Pagar o ${plan.name} com Pix`}
                     </button>
@@ -311,16 +370,20 @@ export default function PlanosPage() {
 
       {history.length > 0 && (
         <div className="card">
-          <h2 className="font-semibold text-gray-900 flex items-center gap-2 mb-3"><Receipt size={18} className="text-primary-500" /> Pagamentos por Pix</h2>
+          <h2 className="font-semibold text-gray-900 flex items-center gap-2 mb-3"><Receipt size={18} className="text-primary-500" /> Pagamentos</h2>
           <ul className="divide-y divide-gray-100 text-sm">
             {history.map((p) => (
               <li key={p.id} className="py-2 flex justify-between gap-3">
-                <span className="text-gray-700">{formatDate(p.paid_at)} · {p.plan_tier === 'completo' ? 'Completo' : 'Essencial'} · {p.months === 12 ? '12 meses' : '1 mês'}{p.period_end ? ` · até ${formatDate(p.period_end)}` : ''}</span>
+                <span className="text-gray-700">{formatDate(p.paid_at)} · {p.kind === 'upgrade' ? 'Upgrade para o Completo' : <>{p.plan_tier === 'completo' ? 'Completo' : 'Essencial'} · {p.months === 12 ? '12 meses' : '1 mês'}{p.kind === 'manual' ? ' · registrado pela equipe' : ''}</>}{p.period_end ? ` · até ${formatDate(p.period_end)}` : ''}</span>
                 <span className="font-medium tabular-nums">{formatCurrency(Number(p.amount))}</span>
               </li>
             ))}
           </ul>
         </div>
+      )}
+
+      {upgradeOpen && (
+        <SubscriptionPixModal tier="completo" months={1} upgrade onClose={() => setUpgradeOpen(false)} onPaid={() => setReloadKey((k) => k + 1)} />
       )}
 
       {pixFor && (

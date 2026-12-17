@@ -15,9 +15,12 @@ import {
   Pencil,
   X,
   Megaphone,
+  BadgeCheck,
+  Search,
 } from 'lucide-react'
 import { toast, confirmDialog } from '@/components/Feedback'
 import { OfferSettings } from '@/components/admin/OfferSettings'
+import { ManualSubscriptionModal } from '@/components/admin/ManualSubscriptionModal'
 
 interface EstablishmentRow {
   id: string
@@ -60,6 +63,9 @@ export default function AdminPage() {
   const [trialModalFor, setTrialModalFor] = useState<EstablishmentRow | null>(null)
   const [trialDraft, setTrialDraft] = useState('')
   const [rowActionId, setRowActionId] = useState<string | null>(null)
+  const [manualFor, setManualFor] = useState<EstablishmentRow | null>(null)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'trial' | 'active' | 'exempt' | 'blocked'>('all')
 
   const loadOverview = async () => {
     log('admin:page', 'carregando visão geral...')
@@ -370,7 +376,22 @@ export default function AdminPage() {
 
       {/* Lista de estabelecimentos */}
       <div className="card overflow-x-auto">
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">Estabelecimentos</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <h2 className="text-lg font-semibold text-gray-900">Estabelecimentos</h2>
+          <div className="flex flex-wrap gap-2">
+            <label className="relative">
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden />
+              <input className="input-field py-1.5 pl-8 text-sm w-48" placeholder="Buscar loja" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Buscar loja" />
+            </label>
+            <select className="input-field py-1.5 text-sm w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)} aria-label="Filtrar por status">
+              <option value="all">Todas</option>
+              <option value="active">Assinantes</option>
+              <option value="trial">Em teste</option>
+              <option value="exempt">Isentas</option>
+              <option value="blocked">Bloqueadas</option>
+            </select>
+          </div>
+        </div>
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-gray-500 border-b border-gray-200">
@@ -384,7 +405,12 @@ export default function AdminPage() {
             </tr>
           </thead>
           <tbody>
-            {overview.establishments.map((row) => (
+            {overview.establishments.filter((row) => {
+              const q = search.trim().toLowerCase()
+              if (q && !row.name.toLowerCase().includes(q) && !row.slug.includes(q)) return false
+              if (statusFilter === 'blocked') return row.blocked
+              return statusFilter === 'all' || row.subscriptionStatus === statusFilter
+            }).map((row) => (
               <tr key={row.id} className="border-b border-gray-100 last:border-0">
                 <td className="py-2 pr-3">
                   <Link href={`/loja/${row.slug}`} target="_blank" className="flex items-center gap-1 text-gray-900 hover:text-primary-600">
@@ -420,6 +446,14 @@ export default function AdminPage() {
                 <td className="py-2">
                   <div className="flex items-center gap-2">
                     <button
+                      onClick={() => setManualFor(row)}
+                      disabled={rowActionId === row.id}
+                      className="inline-flex items-center gap-1 rounded-lg bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-100"
+                      title="Ativar ou desativar a assinatura (pagamento por fora)"
+                    >
+                      <BadgeCheck size={14} /> Assinatura
+                    </button>
+                    <button
                       onClick={() => openTrialModal(row)}
                       disabled={rowActionId === row.id}
                       className="text-gray-500 hover:text-primary-600"
@@ -450,7 +484,7 @@ export default function AdminPage() {
             ))}
             {overview.establishments.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-6 text-center text-gray-400">
+                <td colSpan={7} className="py-6 text-center text-gray-400">
                   Nenhum estabelecimento cadastrado ainda.
                 </td>
               </tr>
@@ -458,6 +492,15 @@ export default function AdminPage() {
           </tbody>
         </table>
       </div>
+
+      {manualFor && (
+        <ManualSubscriptionModal
+          target={manualFor}
+          essencialPrice={overview.settings.monthlyPrice}
+          onClose={() => setManualFor(null)}
+          onDone={() => { setManualFor(null); loadOverview() }}
+        />
+      )}
 
       {/* Modal de ajuste de prazo */}
       {trialModalFor && (
